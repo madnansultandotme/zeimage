@@ -23,7 +23,7 @@ export async function resolveDriveFolder(
   }
   const connection = await getDoc('storageConnections', session.uid, session.idToken);
   if (connection?.rootFolderId) return String(connection.rootFolderId);
-  const root = await drive.ensureRootFolder(session.driveToken, 'ImageVault', getDefaultRootFolderId());
+  const root = await drive.ensureRootFolder(session.driveToken, 'ZeImage', getDefaultRootFolderId());
   return root.id;
 }
 

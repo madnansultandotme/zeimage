@@ -77,11 +77,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUserProfile(await syncUserProfile(user));
       setAuthReady(true);
 
-      // Provision the default ImageVault root folder on first sign-in.
+      // Provision the default ZeImage root folder on first sign-in.
       const connection = await fetchUserStorageConnection(user.uid);
       if (!connection?.rootFolderId || connection.status === 'disconnected') {
         try {
-          await configureRootFolder({ mode: 'ensure_default', folderName: 'ImageVault' });
+          await configureRootFolder({ mode: 'ensure_default', folderName: 'ZeImage' });
         } catch {
           // The user can choose a folder later in Settings → Storage.
         }

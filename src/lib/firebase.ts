@@ -314,7 +314,7 @@ export async function fetchUserStorageConnection(uid: string): Promise<StorageCo
       status: d.status === 'connected' ? 'connected' : 'disconnected',
       accountEmail: String(d.accountEmail || ''),
       rootFolderId: String(d.rootFolderId || ''),
-      rootFolderName: String(d.rootFolderName || 'ImageVault'),
+      rootFolderName: String(d.rootFolderName || 'ZeImage'),
       lastSyncedAt: d.lastSyncedAt ? toIsoString(d.lastSyncedAt) : undefined,
       createdAt: toIsoString(d.createdAt),
       updatedAt: toIsoString(d.updatedAt),
@@ -350,7 +350,7 @@ export async function fetchOrCreateAppSettings(uid: string, defaultOrigin: strin
       const defaults: Omit<AppSettings, 'updatedAt'> = {
         id: uid,
         userId: uid,
-        appName: 'ImageVault',
+        appName: 'ZeImage',
         appUrl: defaultOrigin.slice(0, 300),
         maxUploadSizeMb: 15,
         allowedFormats: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'],
@@ -367,7 +367,7 @@ export async function fetchOrCreateAppSettings(uid: string, defaultOrigin: strin
     return {
       id: String(d.id),
       userId: String(d.userId),
-      appName: String(d.appName || 'ImageVault'),
+      appName: String(d.appName || 'ZeImage'),
       appUrl: String(d.appUrl || defaultOrigin),
       maxUploadSizeMb: Number(d.maxUploadSizeMb || 15),
       allowedFormats: Array.isArray(d.allowedFormats)
@@ -389,7 +389,7 @@ export async function saveAppSettings(
   const path = `appSettings/${uid}`;
   try {
     await updateDoc(doc(db, 'appSettings', uid), {
-      appName: updates.appName.trim().slice(0, 80) || 'ImageVault',
+      appName: updates.appName.trim().slice(0, 80) || 'ZeImage',
       appUrl: updates.appUrl.trim().slice(0, 300),
       maxUploadSizeMb: Math.min(Math.max(Number(updates.maxUploadSizeMb) || 15, 1), 50),
       allowedFormats: updates.allowedFormats.slice(0, 10),

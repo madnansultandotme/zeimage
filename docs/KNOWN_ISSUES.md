@@ -1,6 +1,6 @@
 # Known issues and setup checklist
 
-State of the Next.js migration of ImageVault. Everything below is either something you must configure before the app can run, or a known gap compared with the original Vite/Express project.
+State of the Next.js migration of ZeImage. Everything below is either something you must configure before the app can run, or a known gap compared with the original Vite/Express project.
 
 Verified so far: `tsc --noEmit`, `eslint` (no errors) and `next build` all pass. **Nothing has been run against real Firebase or Google Drive**, so sign-in, Drive calls and uploads are untested.
 

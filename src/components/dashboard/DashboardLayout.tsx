@@ -72,7 +72,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
               onClick={onGoLanding}
               className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap"
             >
-              ImageVault
+              ZeImage
             </button>
           </div>
 
@@ -136,7 +136,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           <aside className="relative flex w-64 flex-col justify-between bg-white p-4 shadow-xl">
             <div>
               <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-                <span className="font-display text-lg font-bold text-slate-900">ImageVault</span>
+                <span className="font-display text-lg font-bold text-slate-900">ZeImage</span>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}

@@ -30,7 +30,7 @@ export type PendingConfirm =
 const DEFAULT_SETTINGS: AppSettings = {
   id: 'default',
   userId: 'default',
-  appName: 'ImageVault',
+  appName: 'ZeImage',
   appUrl: 'http://localhost:3000',
   maxUploadSizeMb: 15,
   allowedFormats: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'],

@@ -67,7 +67,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({
             className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to ImageVault
+            Back to ZeImage
           </button>
 
           <span className="font-display text-base font-bold text-slate-900 whitespace-nowrap shrink-0">
@@ -91,7 +91,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({
             Media Delivery &amp; Storage API
           </h1>
           <p className="mt-3 text-base leading-relaxed text-slate-600">
-            ImageVault provides a stable application URL layer over Google Drive. Consuming websites
+            ZeImage provides a stable application URL layer over Google Drive. Consuming websites
             only interact with <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-sm">/img/[id]</code>{' '}
             and never need to know which storage provider hosts the file.
           </p>

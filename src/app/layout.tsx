@@ -11,7 +11,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 const jetbrainsMono = JetBrains_Mono({ variable: '--font-jetbrains-mono', subsets: ['latin'] });
 
-const title = 'ImageVault — Google Drive Image Storage & Delivery Platform';
+const title = 'ZeImage — Google Drive Image Storage & Delivery Platform';
 const description =
   'Store, organize, and serve images from your own Google Drive through stable application URLs and a clean media management API.';
 

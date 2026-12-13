@@ -27,11 +27,11 @@ interface LandingPageProps {
 const FAQS = [
   {
     q: 'Are external websites aware that Google Drive is used?',
-    a: 'No. External sites embed your stable application URL (/img/img_xxxxx). ImageVault resolves the ID server-side and streams the image bytes directly with the proper Content-Type and HTTP caching headers.',
+    a: 'No. External sites embed your stable application URL (/img/img_xxxxx). ZeImage resolves the ID server-side and streams the image bytes directly with the proper Content-Type and HTTP caching headers.',
   },
   {
-    q: 'Does ImageVault access my entire Google Drive?',
-    a: 'No. ImageVault uses scoped application-managed access and operates exclusively inside your configured ImageVault root folder and its subfolders.',
+    q: 'Does ZeImage access my entire Google Drive?',
+    a: 'No. ZeImage uses scoped application-managed access and operates exclusively inside your configured ZeImage root folder and its subfolders.',
   },
   {
     q: 'Can I keep some images private and others public?',
@@ -73,7 +73,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             href="#top"
             className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
           >
-            ImageVault
+            ZeImage
           </a>
 
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
@@ -222,7 +222,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
                 Scoped Root
               </div>
-              <div className="mt-1 text-xs text-slate-500">Dedicated ImageVault folder only</div>
+              <div className="mt-1 text-xs text-slate-500">Dedicated ZeImage folder only</div>
             </div>
             <div>
               <div className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
@@ -242,7 +242,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </h2>
               <p className="mt-3 text-base text-slate-600">
                 Google Drive stores your raw image binary inside a dedicated folder, while
-                ImageVault acts as your management layer and public delivery endpoint.
+                ZeImage acts as your management layer and public delivery endpoint.
               </p>
             </div>
 
@@ -425,7 +425,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <h3 className="font-display text-lg font-semibold">Synchronized Folders</h3>
                 </div>
                 <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-                  Create nested folders inside your ImageVault root directory. Moving or renaming
+                  Create nested folders inside your ZeImage root directory. Moving or renaming
                   folders updates both Google Drive and the media catalog.
                 </p>
               </div>
@@ -544,7 +544,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <footer className="border-t border-slate-200 bg-white py-8">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-6 sm:flex-row sm:items-center">
           <div className="text-sm text-slate-500">
-            ImageVault · Google Drive-backed media storage platform
+            ZeImage · Google Drive-backed media storage platform
           </div>
           <div className="flex items-center gap-6 text-sm text-slate-600">
             <button type="button" onClick={onOpenDocs} className="hover:text-slate-900">

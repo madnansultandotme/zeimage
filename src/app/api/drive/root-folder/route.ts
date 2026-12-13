@@ -5,14 +5,14 @@ import { commit, getDoc } from '@/server/firestore';
 import { ApiError, parseJson, route } from '@/server/http';
 import { configureRootFolderSchema } from '@/server/schemas';
 
-/** Chooses the Drive folder ImageVault manages: create one, pick an existing one, or use the default. */
+/** Chooses the Drive folder ZeImage manages: create one, pick an existing one, or use the default. */
 export const POST = route(async (request) => {
   const session = await requireSession(request, { drive: true });
   const body = await parseJson(request, configureRootFolderSchema, 'Invalid root folder payload.');
 
   let root: { id: string; name: string };
   if (body.mode === 'create_new') {
-    root = await drive.createFolder(session.driveToken, body.folderName || 'ImageVault', null);
+    root = await drive.createFolder(session.driveToken, body.folderName || 'ZeImage', null);
   } else if (body.mode === 'select_existing') {
     if (!body.folderId) throw new ApiError('A folder must be selected.', 400);
     const file = await drive.getFile(session.driveToken, body.folderId);
@@ -23,7 +23,7 @@ export const POST = route(async (request) => {
   } else {
     root = await drive.ensureRootFolder(
       session.driveToken,
-      body.folderName || 'ImageVault',
+      body.folderName || 'ZeImage',
       getDefaultRootFolderId(),
     );
   }

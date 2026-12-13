@@ -86,7 +86,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   // Drive Storage state
   const [testingConn, setTestingConn] = useState(false);
   const [availableFolders, setAvailableFolders] = useState<Array<{ id: string; name: string }>>([]);
-  const [newRootName, setNewRootName] = useState('ImageVault');
+  const [newRootName, setNewRootName] = useState('ZeImage');
   const [selectedExistingRoot, setSelectedExistingRoot] = useState('');
   const [configuringRoot, setConfiguringRoot] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -186,7 +186,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     try {
       const res = await configureRootFolder({
         mode,
-        folderName: mode === 'create_new' ? newRootName.trim() || 'ImageVault' : 'ImageVault',
+        folderName: mode === 'create_new' ? newRootName.trim() || 'ZeImage' : 'ZeImage',
         folderId: mode === 'select_existing' ? selectedExistingRoot : undefined,
       });
       await onDataUpdated();
@@ -409,7 +409,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </h3>
             </div>
             <p className="mt-1 text-sm text-slate-600">
-              Create a dedicated ImageVault folder or select an app-managed Google Drive folder as
+              Create a dedicated ZeImage folder or select an app-managed Google Drive folder as
               your storage root.
             </p>
 
@@ -433,7 +433,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="text"
                     value={newRootName}
                     onChange={(e) => setNewRootName(e.target.value)}
-                    placeholder="ImageVault"
+                    placeholder="ZeImage"
                     className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-700 focus:outline-none"
                   />
                   <button

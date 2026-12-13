@@ -134,7 +134,7 @@ export async function createFolder(
  */
 export async function ensureRootFolder(
   token: string,
-  preferredName = 'ImageVault',
+  preferredName = 'ZeImage',
   configuredId?: string,
 ): Promise<{ id: string; name: string }> {
   if (configuredId) {
@@ -298,7 +298,7 @@ export async function openPublicFileStream(fileId: string): Promise<Response | n
   ];
   for (const url of candidates) {
     try {
-      const res = await fetch(url, { redirect: 'follow', headers: { 'User-Agent': 'ImageVault/1.0' } });
+      const res = await fetch(url, { redirect: 'follow', headers: { 'User-Agent': 'ZeImage/1.0' } });
       if (!res.ok || !res.body) continue;
       // Drive answers with an HTML interstitial when it cannot serve the raw file.
       if ((res.headers.get('content-type') || '').startsWith('text/html')) continue;
