@@ -1,0 +1,362 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated platform user profile and role.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "User display name.",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User email address.",
+          "maxLength": 254
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional profile avatar URL.",
+          "maxLength": 1000
+        },
+        "role": {
+          "type": "string",
+          "enum": ["ADMIN", "USER"],
+          "description": "Access control role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "name", "email", "role", "createdAt", "updatedAt"]
+    },
+    "ImageRecord": {
+      "title": "ImageRecord",
+      "description": "Metadata for an image stored in Google Drive and served via /img/[id].",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "folderId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "driveFileId": {
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "filename": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "originalFilename": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"]
+        },
+        "size": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "extension": {
+          "type": "string",
+          "enum": ["jpg", "jpeg", "png", "webp", "gif", "svg"]
+        },
+        "public": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "missing"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "driveFileId",
+        "filename",
+        "originalFilename",
+        "mimeType",
+        "size",
+        "width",
+        "height",
+        "extension",
+        "public",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicImageRef": {
+      "title": "PublicImageRef",
+      "description": "Public delivery lookup entry mapping public application image IDs to Google Drive file IDs.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "driveFileId": {
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"]
+        },
+        "filename": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "size": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "driveFileId", "mimeType", "filename", "size", "createdAt"]
+    },
+    "Folder": {
+      "title": "Folder",
+      "description": "Logical folder backed by a Google Drive subfolder inside the app root folder.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "parentId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "driveFolderId": {
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "name", "driveFolderId", "createdAt", "updatedAt"]
+    },
+    "StorageConnection": {
+      "title": "StorageConnection",
+      "description": "User's Google Drive storage provider configuration and root folder binding.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["google_drive"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["connected", "disconnected"]
+        },
+        "accountEmail": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "rootFolderId": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "rootFolderName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "lastSyncedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "provider", "status", "accountEmail", "rootFolderId", "rootFolderName", "createdAt", "updatedAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "User or admin settings for upload limits, allowed formats, and public URL defaults.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "appName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "appUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "maxUploadSizeMb": {
+          "type": "number"
+        },
+        "allowedFormats": {
+          "type": "array"
+        },
+        "defaultPublic": {
+          "type": "boolean"
+        },
+        "apiEnabled": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "appName", "appUrl", "maxUploadSizeMb", "allowedFormats", "defaultPublic", "apiEnabled", "updatedAt"]
+    },
+    "ApiKeyRecord": {
+      "title": "ApiKeyRecord",
+      "description": "Hashed API key foundation record for programmatic external uploads.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "prefix": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "keyHash": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "label", "prefix", "keyHash", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Authenticated user profiles and roles."
+    },
+    "/images/{imageId}": {
+      "schema": { "$ref": "#/entities/ImageRecord" },
+      "description": "Private metadata registry for uploaded Google Drive images."
+    },
+    "/publicImages/{imageId}": {
+      "schema": { "$ref": "#/entities/PublicImageRef" },
+      "description": "Publicly resolvable ID-to-DriveFileID lookup for public /img/[id] delivery."
+    },
+    "/folders/{folderId}": {
+      "schema": { "$ref": "#/entities/Folder" },
+      "description": "Folder hierarchy synchronized with Google Drive folders."
+    },
+    "/storageConnections/{connectionId}": {
+      "schema": { "$ref": "#/entities/StorageConnection" },
+      "description": "Google Drive storage provider connections per user."
+    },
+    "/appSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Platform configuration and upload policies."
+    },
+    "/apiKeys/{keyId}": {
+      "schema": { "$ref": "#/entities/ApiKeyRecord" },
+      "description": "Hashed developer API key records."
+    }
+  }
+}

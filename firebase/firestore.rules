@@ -1,0 +1,310 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isEmailVerified() && request.auth.token.email == 'ats7531331@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+        (isEmailVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'photoUrl', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 1000))
+        && data.role in ['ADMIN', 'USER']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidImageRecord(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'driveFileId', 'filename', 'originalFilename',
+          'mimeType', 'size', 'width', 'height', 'extension', 'public', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'folderId', 'driveFileId', 'filename', 'originalFilename',
+          'mimeType', 'size', 'width', 'height', 'extension', 'public', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && (!('folderId' in data) || data.folderId == null || isValidId(data.folderId))
+        && isValidId(data.driveFileId)
+        && data.filename is string && data.filename.size() >= 1 && data.filename.size() <= 255
+        && data.originalFilename is string && data.originalFilename.size() >= 1 && data.originalFilename.size() <= 255
+        && data.mimeType in ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml']
+        && data.size is number && data.size >= 0 && data.size <= 104857600
+        && data.width is number && data.width >= 0 && data.width <= 50000
+        && data.height is number && data.height >= 0 && data.height <= 50000
+        && data.extension in ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg']
+        && data.public is bool
+        && data.status in ['active', 'missing']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicImageRef(data) {
+      return data.keys().hasAll(['id', 'userId', 'driveFileId', 'mimeType', 'filename', 'size', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'driveFileId', 'mimeType', 'filename', 'size', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && isValidId(data.driveFileId)
+        && data.mimeType in ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml']
+        && data.filename is string && data.filename.size() >= 1 && data.filename.size() <= 255
+        && data.size is number && data.size >= 0 && data.size <= 104857600
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFolder(data) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'driveFolderId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'name', 'parentId', 'driveFolderId', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && (!('parentId' in data) || data.parentId == null || isValidId(data.parentId))
+        && isValidId(data.driveFolderId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStorageConnection(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'provider', 'status', 'accountEmail',
+          'rootFolderId', 'rootFolderName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'provider', 'status', 'accountEmail',
+          'rootFolderId', 'rootFolderName', 'lastSyncedAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.provider == 'google_drive'
+        && data.status in ['connected', 'disconnected']
+        && data.accountEmail is string && data.accountEmail.size() >= 3 && data.accountEmail.size() <= 254
+        && data.rootFolderId is string && data.rootFolderId.size() <= 256
+        && data.rootFolderName is string && data.rootFolderName.size() <= 120
+        && (!('lastSyncedAt' in data) || data.lastSyncedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAppSettings(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'appName', 'appUrl', 'maxUploadSizeMb',
+          'allowedFormats', 'defaultPublic', 'apiEnabled', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'appName', 'appUrl', 'maxUploadSizeMb',
+          'allowedFormats', 'defaultPublic', 'apiEnabled', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 80
+        && data.appUrl is string && data.appUrl.size() <= 300
+        && data.maxUploadSizeMb is number && data.maxUploadSizeMb >= 1 && data.maxUploadSizeMb <= 100
+        && data.allowedFormats is list && data.allowedFormats.size() >= 1 && data.allowedFormats.size() <= 10 && data.allowedFormats[0] is string
+        && data.defaultPublic is bool
+        && data.apiEnabled is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidApiKeyRecord(data) {
+      return data.keys().hasAll(['id', 'userId', 'label', 'prefix', 'keyHash', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'label', 'prefix', 'keyHash', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+        && data.prefix is string && data.prefix.size() >= 4 && data.prefix.size() <= 24
+        && data.keyHash is string && data.keyHash.size() >= 32 && data.keyHash.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isEmailVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUser(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role == 'USER' || isBootstrappedAdmin());
+      allow update: if isEmailVerified()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (request.auth.uid == userId
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'photoUrl', 'updatedAt']))
+          || isAdmin()
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /images/{imageId} {
+      allow get: if isSignedIn() && isValidId(imageId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isEmailVerified()
+        && isValidId(imageId)
+        && isValidImageRecord(incoming())
+        && incoming().id == imageId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(imageId)
+        && isValidImageRecord(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().driveFileId == existing().driveFileId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().userId == request.auth.uid || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'filename', 'folderId', 'size', 'width', 'height', 'public', 'status', 'updatedAt'
+        ]);
+      allow delete: if isEmailVerified() && isValidId(imageId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /publicImages/{imageId} {
+      allow get: if isValidId(imageId);
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isEmailVerified()
+        && isValidId(imageId)
+        && isValidPublicImageRef(incoming())
+        && incoming().id == imageId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(imageId)
+        && isValidPublicImageRef(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().driveFileId == existing().driveFileId
+        && incoming().createdAt == existing().createdAt
+        && (existing().userId == request.auth.uid || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['filename', 'mimeType', 'size']);
+      allow delete: if isEmailVerified() && isValidId(imageId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /folders/{folderId} {
+      allow get: if isSignedIn() && isValidId(folderId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isEmailVerified()
+        && isValidId(folderId)
+        && isValidFolder(incoming())
+        && incoming().id == folderId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(folderId)
+        && isValidFolder(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().driveFolderId == existing().driveFolderId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().userId == request.auth.uid || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'parentId', 'updatedAt']);
+      allow delete: if isEmailVerified() && isValidId(folderId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /storageConnections/{connectionId} {
+      allow get: if isSignedIn() && isValidId(connectionId) && (connectionId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isEmailVerified()
+        && isValidId(connectionId)
+        && connectionId == request.auth.uid
+        && isValidStorageConnection(incoming())
+        && incoming().id == connectionId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(connectionId)
+        && isValidStorageConnection(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().userId == request.auth.uid || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'accountEmail', 'rootFolderId', 'rootFolderName', 'lastSyncedAt', 'updatedAt'
+        ]);
+      allow delete: if isEmailVerified() && isValidId(connectionId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /appSettings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId) && (settingId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isEmailVerified()
+        && isValidId(settingId)
+        && settingId == request.auth.uid
+        && isValidAppSettings(incoming())
+        && incoming().id == settingId
+        && incoming().userId == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(settingId)
+        && isValidAppSettings(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && (existing().userId == request.auth.uid || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'appName', 'appUrl', 'maxUploadSizeMb', 'allowedFormats', 'defaultPublic', 'apiEnabled', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    match /apiKeys/{keyId} {
+      allow get: if isSignedIn() && isValidId(keyId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isEmailVerified()
+        && isValidId(keyId)
+        && isValidApiKeyRecord(incoming())
+        && incoming().id == keyId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow delete: if isEmailVerified() && isValidId(keyId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+  }
+}
