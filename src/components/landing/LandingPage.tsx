@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import {
   ArrowRight,
   Check,
@@ -480,10 +481,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </p>
               </div>
               <div className="border-t border-slate-200 pt-4">
-                <h3 className="text-sm font-semibold text-slate-900">In-Memory Drive Tokens</h3>
+                <h3 className="text-sm font-semibold text-slate-900">Encrypted Drive Authorization</h3>
                 <p className="mt-1.5 text-sm text-slate-600">
-                  Google Drive access tokens remain strictly in memory for active sessions and are
-                  never persisted to localStorage or exposed to public callers.
+                  You authorize Google Drive once. The long-lived token is stored AES-256-encrypted
+                  with a server-only key, and Drive access tokens never reach the browser or public
+                  callers.
                 </p>
               </div>
               <div className="border-t border-slate-200 pt-4">
@@ -550,6 +552,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button type="button" onClick={onOpenDocs} className="hover:text-slate-900">
               API Documentation
             </button>
+            <Link href="/privacy" className="hover:text-slate-900">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="hover:text-slate-900">
+              Terms of Service
+            </Link>
             <button
               type="button"
               onClick={isSignedIn ? onOpenDashboard : onSignIn}

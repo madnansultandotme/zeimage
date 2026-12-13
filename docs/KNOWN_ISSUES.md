@@ -44,7 +44,7 @@ Note: `NEXT_PUBLIC_*` values are inlined at build time. After changing them, res
 
 ## 5. Behaviour to be aware of
 
-- **Drive token is in memory only.** After a page refresh the user stays signed in to Firebase but must click "Authorize Google Drive Session" again. This is the same as the original.
+- **Drive access depends on a stored refresh token.** Users authorize Drive once and the server keeps an encrypted refresh token (`driveCredentials/{uid}`). Google can still invalidate it: the user revokes access, it goes unused for 6 months, or the OAuth consent screen is in Testing mode (7-day expiry). The app then asks the user to reconnect. Changing `DRIVE_TOKEN_ENCRYPTION_KEY` also forces every user to reconnect.
 - **Rate limiting is per process unless Upstash is configured.** On Vercel each serverless instance has its own memory, so the limits are not shared. Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for shared limits. If Redis is down, the limiter lets requests through.
 - **Requests up to ~4.5 MB on Vercel.** The single-request upload route (`/api/images/upload`) is subject to Vercel's request body limit. The web UI avoids this by switching to the direct-to-Drive path above 4 MB, but external callers using `curl` against that route are capped on Vercel.
 - **`/img/:id` streams from Drive.** Vercel Functions have a maximum duration, so very large images on slow connections can be cut off.

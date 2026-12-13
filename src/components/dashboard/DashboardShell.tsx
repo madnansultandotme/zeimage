@@ -25,7 +25,7 @@ function tabFromPath(pathname: string): DashboardTab {
 function ShellContent({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { userProfile, driveConnected, signIn, signOut } = useAuth();
+  const { userProfile, driveConnected, connectDrive, signOut } = useAuth();
   const ws = useWorkspace();
 
   const confirm = describeConfirm(ws.pendingConfirm);
@@ -39,7 +39,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
         onGoLanding={() => router.push('/')}
         userProfile={userProfile!}
         driveConnected={driveConnected}
-        onReconnectDrive={() => void signIn()}
+        onReconnectDrive={() => void connectDrive()}
         onSignOut={() => void signOut()}
         searchQuery={ws.searchQuery}
         onSearchChange={ws.setSearchQuery}
@@ -108,7 +108,7 @@ function describeConfirm(pending: ReturnType<typeof useWorkspace>['pendingConfir
         open: true,
         title: 'Disconnect Google Drive?',
         description:
-          'Disconnecting clears your active Google Drive session and disables uploads until you reconnect.',
+          'Disconnecting revokes ZeImage\'s access to your Google Drive and deletes the saved authorization. Uploads stay disabled until you connect again. Files already in Drive are not touched.',
         confirmLabel: 'Disconnect',
         destructive: true,
       };

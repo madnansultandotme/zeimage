@@ -1,6 +1,7 @@
 import 'server-only';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { getFirebaseConfig } from './config';
+import { getDriveAccessToken } from './drive-connection';
 import { ApiError } from './http';
 
 export interface Session {
@@ -8,7 +9,7 @@ export interface Session {
   email: string | null;
   /** The caller's Firebase ID token, forwarded to Firestore so security rules apply. */
   idToken: string;
-  /** The caller's Google Drive OAuth access token, from the X-Drive-Token header. */
+  /** A Google Drive access token minted server-side from the user's stored refresh token. Only set when requested. */
   driveToken: string | null;
 }
 
@@ -58,14 +59,7 @@ export async function requireSession(
     throw new ApiError('Invalid or expired session. Please sign in again.', 401);
   }
 
-  const driveToken = request.headers.get('x-drive-token')?.trim() || null;
-  if (options.drive && !driveToken) {
-    throw new ApiError(
-      'Google Drive is not connected for this session. Please connect Google Drive.',
-      401,
-      'DRIVE_TOKEN_MISSING',
-    );
-  }
+  const driveToken = options.drive ? await getDriveAccessToken(decoded.uid, idToken) : null;
 
   return { uid: decoded.uid, email: decoded.email, idToken, driveToken };
 }

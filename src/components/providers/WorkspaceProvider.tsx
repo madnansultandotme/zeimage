@@ -6,6 +6,7 @@ import {
   createFolderRecord,
   deleteFolderRecord,
   deleteImageRecord,
+  disconnectDrive,
   renameFolderRecord,
   updateImageRecord,
 } from '@/lib/api-client';
@@ -255,6 +256,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           toast({ title: 'Folder deleted', variant: 'success' });
           break;
         case 'disconnect_drive':
+          await disconnectDrive();
           if (uid) await disconnectStorageConnection(uid);
           setDriveConnected(false);
           await refresh();

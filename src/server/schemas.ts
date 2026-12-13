@@ -26,6 +26,10 @@ export const configureRootFolderSchema = z.object({
   folderId: id('Drive folder', 256).optional(),
 });
 
+export const driveCallbackSchema = z.object({
+  code: z.string().min(1, 'Authorization code is missing').max(2048),
+  state: z.string().min(1, 'State is missing').max(4096),
+});
 export const syncDriveSchema = z.object({
   rootFolderId: id('root folder', 256),
   knownImages: z

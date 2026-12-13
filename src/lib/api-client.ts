@@ -1,4 +1,4 @@
-import { getDriveAccessToken, getFreshIdToken } from '@/lib/firebase';
+import { getFreshIdToken } from '@/lib/firebase';
 import type { ImageRecord, SupportedMimeType, SyncSummary } from '@/types/domain';
 
 export class ApiClientError extends Error {
@@ -13,23 +13,19 @@ export class ApiClientError extends Error {
   }
 }
 
-async function apiFetch<T>(url: string, init: RequestInit = {}, requireDrive = true): Promise<T> {
-  const idToken = await getFreshIdToken();
-  const driveToken = getDriveAccessToken();
+/** Fired when the server reports that Google Drive is no longer connected, so the UI can react. */
+export const DRIVE_DISCONNECTED_EVENT = 'zeimage:drive-disconnected';
 
-  if (requireDrive && !driveToken) {
-    throw new ApiClientError(
-      'Google Drive session is not connected. Reconnect Google Drive to continue.',
-      401,
-      'DRIVE_TOKEN_MISSING',
-    );
+function notifyIfDriveDisconnected(status: number, code: string | undefined): void {
+  if (status === 401 && code === 'DRIVE_TOKEN_MISSING' && typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(DRIVE_DISCONNECTED_EVENT));
   }
+}
 
+async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const idToken = await getFreshIdToken();
   const headers = new Headers(init.headers);
   headers.set('Authorization', `Bearer ${idToken}`);
-  if (driveToken) {
-    headers.set('X-Drive-Token', driveToken);
-  }
   if (typeof init.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
@@ -45,6 +41,7 @@ async function apiFetch<T>(url: string, init: RequestInit = {}, requireDrive = t
     } catch {
       // Ignore parse error
     }
+    notifyIfDriveDisconnected(res.status, code);
     throw new ApiClientError(errMsg, res.status, code);
   }
 
@@ -138,16 +135,8 @@ export async function uploadImageFile(
   options: UploadOptions,
   callbacks: UploadProgressCallbacks = {},
 ): Promise<UploadedImage> {
-  const driveToken = getDriveAccessToken();
-  if (!driveToken) {
-    throw new ApiClientError(
-      'Google Drive is not connected. Please connect Google Drive before uploading.',
-      401,
-      'DRIVE_TOKEN_MISSING',
-    );
-  }
   const idToken = await getFreshIdToken();
-  const authHeaders = { Authorization: `Bearer ${idToken}`, 'X-Drive-Token': driveToken };
+  const authHeaders = { Authorization: `Bearer ${idToken}` };
   const report = (fraction: number) => callbacks.onProgress?.(Math.min(99, Math.round(fraction * 100)));
 
   if (file.size <= DIRECT_REQUEST_MAX_BYTES) {
@@ -203,19 +192,18 @@ export async function uploadImageFile(
 }
 export async function fetchPrivateImageBlobUrl(imageId: string): Promise<string> {
   const idToken = await getFreshIdToken();
-  const driveToken = getDriveAccessToken();
-  if (!driveToken) {
-    throw new ApiClientError('Google Drive session is not connected.', 401, 'DRIVE_TOKEN_MISSING');
-  }
-
   const res = await fetch(`/api/images/${encodeURIComponent(imageId)}/content`, {
-    headers: {
-      Authorization: `Bearer ${idToken}`,
-      'X-Drive-Token': driveToken,
-    },
+    headers: { Authorization: `Bearer ${idToken}` },
   });
   if (!res.ok) {
-    throw new ApiClientError('Unable to load private image.', res.status);
+    let code: string | undefined;
+    try {
+      code = ((await res.json()) as { code?: string }).code;
+    } catch {
+      // Not a JSON error body.
+    }
+    notifyIfDriveDisconnected(res.status, code);
+    throw new ApiClientError('Unable to load private image.', res.status, code);
   }
   const blob = await res.blob();
   return URL.createObjectURL(blob);
@@ -268,7 +256,26 @@ export async function checkDriveStatus(): Promise<{
   rootFolderValid?: boolean;
   availableFolders: Array<{ id: string; name: string }>;
 }> {
-  return apiFetch('/api/drive/status', { method: 'GET' }, false);
+  return apiFetch('/api/drive/status', { method: 'GET' });
+}
+
+/** Starts the one-time Google consent flow; returns the URL to send the browser to. */
+export async function startDriveConnect(): Promise<string> {
+  const { url } = await apiFetch<{ url: string }>('/api/drive/connect', { method: 'POST' });
+  return url;
+}
+
+/** Completes the consent flow with the code and state Google redirected back with. */
+export async function completeDriveConnect(code: string, state: string): Promise<void> {
+  await apiFetch<{ connected: boolean }>('/api/drive/callback', {
+    method: 'POST',
+    body: JSON.stringify({ code, state }),
+  });
+}
+
+/** Revokes Google Drive access and deletes the stored credential. */
+export async function disconnectDrive(): Promise<void> {
+  await apiFetch<{ disconnected: boolean }>('/api/drive/connect', { method: 'DELETE' });
 }
 
 export async function configureRootFolder(payload: {

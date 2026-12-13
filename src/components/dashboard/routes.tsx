@@ -13,7 +13,7 @@ import { OverviewView } from './OverviewView';
 
 export function OverviewRoute() {
   const router = useRouter();
-  const { driveConnected, signIn } = useAuth();
+  const { driveConnected, connectDrive } = useAuth();
   const ws = useWorkspace();
   return (
     <OverviewView
@@ -26,7 +26,7 @@ export function OverviewRoute() {
       onNavigateUpload={() => router.push('/dashboard/upload')}
       onNavigateImages={() => router.push('/dashboard/images')}
       onNavigateSettings={() => router.push('/dashboard/settings')}
-      onReconnectDrive={() => void signIn()}
+      onReconnectDrive={() => void connectDrive()}
       onPreviewImage={ws.setPreviewImage}
     />
   );
@@ -64,14 +64,14 @@ export function ImagesRoute() {
 
 export function FoldersRoute() {
   const router = useRouter();
-  const { driveConnected, signIn } = useAuth();
+  const { driveConnected, connectDrive } = useAuth();
   const ws = useWorkspace();
   return (
     <FoldersView
       folders={ws.folders}
       images={ws.images}
       driveConnected={driveConnected}
-      onReconnectDrive={() => void signIn()}
+      onReconnectDrive={() => void connectDrive()}
       onCreateFolder={ws.createFolder}
       onRenameFolder={ws.renameFolder}
       onRequestDeleteFolder={(folder) => ws.setPendingConfirm({ kind: 'delete_folder', folder })}
@@ -84,14 +84,14 @@ export function FoldersRoute() {
 }
 
 export function UploadRoute() {
-  const { driveConnected, signIn } = useAuth();
+  const { driveConnected, connectDrive } = useAuth();
   const ws = useWorkspace();
   return (
     <UploadView
       folders={ws.folders}
       settings={ws.settings}
       driveConnected={driveConnected}
-      onReconnectDrive={() => void signIn()}
+      onReconnectDrive={() => void connectDrive()}
       onUploadComplete={ws.refresh}
     />
   );
@@ -99,7 +99,7 @@ export function UploadRoute() {
 
 export function SettingsRoute() {
   const router = useRouter();
-  const { firebaseUser, userProfile, driveConnected, signIn } = useAuth();
+  const { firebaseUser, userProfile, driveConnected, connectDrive } = useAuth();
   const ws = useWorkspace();
   if (!firebaseUser || !userProfile) return null;
   return (
@@ -111,7 +111,7 @@ export function SettingsRoute() {
       settings={ws.settings}
       storageConnection={ws.storageConnection}
       driveConnected={driveConnected}
-      onReconnectDrive={() => void signIn()}
+      onReconnectDrive={() => void connectDrive()}
       onRequestDisconnectDrive={() => ws.setPendingConfirm({ kind: 'disconnect_drive' })}
       onDataUpdated={ws.refresh}
       onOpenDocs={() => router.push('/docs')}

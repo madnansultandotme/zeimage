@@ -69,15 +69,12 @@ function createFirestoreDb(): Firestore {
 export const db = createFirestoreDb();
 export const auth = getAuth(app);
 
-const driveProvider = new GoogleAuthProvider();
-driveProvider.addScope('https://www.googleapis.com/auth/drive.file');
-driveProvider.setCustomParameters({ prompt: 'consent' });
-
-// Strict in-memory token cache (never persisted to localStorage or sessionStorage)
-let cachedDriveAccessToken: string | null = null;
+// Sign-in only proves identity. Google Drive access is granted separately, once, through the
+// server-side OAuth flow (see src/server/drive-connection.ts), so no Drive token lives in the browser.
+const signInProvider = new GoogleAuthProvider();
+signInProvider.setCustomParameters({ prompt: 'select_account' });
 let isSigningIn = false;
-let activeSignInPromise: Promise<{ user: User; accessToken: string }> | null = null;
-
+let activeSignInPromise: Promise<{ user: User }> | null = null;
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',
@@ -141,18 +138,9 @@ if (typeof window !== 'undefined') {
   void testConnection();
 }
 
-export function initAuth(
-  onAuthChange: (user: User | null, driveToken: string | null) => void,
-): () => void {
+export function initAuth(onAuthChange: (user: User | null) => void): () => void {
   return onAuthStateChanged(auth, (user) => {
-    if (!user) {
-      cachedDriveAccessToken = null;
-      onAuthChange(null, null);
-      return;
-    }
-    if (!isSigningIn) {
-      onAuthChange(user, cachedDriveAccessToken);
-    }
+    if (!user || !isSigningIn) onAuthChange(user);
   });
 }
 
@@ -186,21 +174,15 @@ function formatAuthError(error: unknown): Error {
   return error instanceof Error ? error : new Error(message || 'Sign-in failed.');
 }
 
-export function googleSignIn(): Promise<{ user: User; accessToken: string }> {
+export function googleSignIn(): Promise<{ user: User }> {
   if (activeSignInPromise) {
     return activeSignInPromise;
   }
-
   activeSignInPromise = (async () => {
     try {
       isSigningIn = true;
-      const result = await signInWithPopup(auth, driveProvider);
-      const credential = GoogleAuthProvider.credentialFromResult(result);
-      if (!credential?.accessToken) {
-        throw new Error('Failed to obtain Google Drive authorization token.');
-      }
-      cachedDriveAccessToken = credential.accessToken;
-      return { user: result.user, accessToken: credential.accessToken };
+      const result = await signInWithPopup(auth, signInProvider);
+      return { user: result.user };
     } catch (error) {
       throw formatAuthError(error);
     } finally {
@@ -208,20 +190,10 @@ export function googleSignIn(): Promise<{ user: User; accessToken: string }> {
       activeSignInPromise = null;
     }
   })();
-
   return activeSignInPromise;
 }
 
-export function getDriveAccessToken(): string | null {
-  return cachedDriveAccessToken;
-}
-
-export function clearDriveAccessToken(): void {
-  cachedDriveAccessToken = null;
-}
-
 export async function logout(): Promise<void> {
-  cachedDriveAccessToken = null;
   await signOut(auth);
 }
 
@@ -301,6 +273,16 @@ export async function syncUserProfile(user: User): Promise<UserProfile> {
   }
 }
 
+/** True when an encrypted Drive refresh token is stored for the user (a cheap read; no Drive call). */
+export async function fetchDriveConnected(uid: string): Promise<boolean> {
+  const path = `driveCredentials/${uid}`;
+  try {
+    return (await getDoc(doc(db, 'driveCredentials', uid))).exists();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
 export async function fetchUserStorageConnection(uid: string): Promise<StorageConnection | null> {
   const path = `storageConnections/${uid}`;
   try {
@@ -335,7 +317,6 @@ export async function disconnectStorageConnection(uid: string): Promise<void> {
         updatedAt: serverTimestamp(),
       });
     }
-    cachedDriveAccessToken = null;
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }

@@ -1,11 +1,10 @@
 'use client';
-
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { User } from 'firebase/auth';
-import { configureRootFolder } from '@/lib/api-client';
+import { DRIVE_DISCONNECTED_EVENT, startDriveConnect } from '@/lib/api-client';
 import {
-  fetchUserStorageConnection,
+  fetchDriveConnected,
   googleSignIn,
   initAuth,
   logout,
@@ -17,12 +16,15 @@ import { useToast } from '@/components/ui/Toast';
 interface AuthContextValue {
   firebaseUser: User | null;
   userProfile: UserProfile | null;
-  /** True when this browser session holds a Google Drive access token. */
+  /** True when the user has authorized Google Drive and the server holds a refresh token for them. */
   driveConnected: boolean;
   isSigningIn: boolean;
-  /** False until Firebase has reported the initial auth state. */
+  /** False until Firebase and the Drive connection state have been loaded. */
   authReady: boolean;
+  /** Signs in with Google. Sends first-time users on to the one-time Drive authorization. */
   signIn: () => Promise<void>;
+  /** Starts (or repeats) the one-time Google Drive authorization. Redirects to Google. */
+  connectDrive: () => Promise<void>;
   signOut: () => Promise<void>;
   setDriveConnected: (connected: boolean) => void;
 }
@@ -38,33 +40,56 @@ export function useAuth(): AuthContextValue {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { toast } = useToast();
   const router = useRouter();
-
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [driveConnected, setDriveConnected] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const signInInFlight = useRef(false);
+  const connectInFlight = useRef(false);
 
   useEffect(() => {
-    return initAuth(async (user, driveToken) => {
+    return initAuth(async (user) => {
       setFirebaseUser(user);
-      setDriveConnected(Boolean(driveToken));
-
       if (!user) {
+        setDriveConnected(false);
         setUserProfile(null);
         setAuthReady(true);
         return;
       }
       try {
-        setUserProfile(await syncUserProfile(user));
+        const [profile, connected] = await Promise.all([syncUserProfile(user), fetchDriveConnected(user.uid)]);
+        setUserProfile(profile);
+        setDriveConnected(connected);
       } catch (err) {
-        console.error('Failed to sync profile:', err);
+        console.error('Failed to load profile or Drive connection:', err);
       } finally {
         setAuthReady(true);
       }
     });
   }, []);
+
+  // The server reports that the stored Drive authorization was revoked or expired.
+  useEffect(() => {
+    const onDisconnected = () => setDriveConnected(false);
+    window.addEventListener(DRIVE_DISCONNECTED_EVENT, onDisconnected);
+    return () => window.removeEventListener(DRIVE_DISCONNECTED_EVENT, onDisconnected);
+  }, []);
+
+  const connectDrive = useCallback(async () => {
+    if (connectInFlight.current) return;
+    connectInFlight.current = true;
+    try {
+      window.location.assign(await startDriveConnect());
+    } catch (err) {
+      connectInFlight.current = false;
+      toast({
+        title: 'Unable to connect Google Drive',
+        description: err instanceof Error ? err.message : 'Please try again.',
+        variant: 'error',
+      });
+    }
+  }, [toast]);
 
   const signIn = useCallback(async () => {
     if (signInInFlight.current) return;
@@ -73,22 +98,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const { user } = await googleSignIn();
       setFirebaseUser(user);
-      setDriveConnected(true);
-      setUserProfile(await syncUserProfile(user));
+      const [profile, connected] = await Promise.all([syncUserProfile(user), fetchDriveConnected(user.uid)]);
+      setUserProfile(profile);
+      setDriveConnected(connected);
       setAuthReady(true);
-
-      // Provision the default ZeImage root folder on first sign-in.
-      const connection = await fetchUserStorageConnection(user.uid);
-      if (!connection?.rootFolderId || connection.status === 'disconnected') {
-        try {
-          await configureRootFolder({ mode: 'ensure_default', folderName: 'ZeImage' });
-        } catch {
-          // The user can choose a folder later in Settings → Storage.
-        }
+      if (!connected) {
+        // First time (or after disconnecting): authorize Drive once. The page navigates away to Google.
+        await connectDrive();
+        return;
       }
-
       router.push('/dashboard');
-      toast({ title: 'Connected to Google Drive', variant: 'success' });
     } catch (err) {
       toast({
         title: 'Sign in cancelled or failed',
@@ -99,7 +118,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signInInFlight.current = false;
       setIsSigningIn(false);
     }
-  }, [router, toast]);
+  }, [connectDrive, router, toast]);
 
   const signOut = useCallback(async () => {
     await logout();
@@ -118,10 +137,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isSigningIn,
       authReady,
       signIn,
+      connectDrive,
       signOut,
       setDriveConnected,
     }),
-    [firebaseUser, userProfile, driveConnected, isSigningIn, authReady, signIn, signOut],
+    [firebaseUser, userProfile, driveConnected, isSigningIn, authReady, signIn, connectDrive, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -34,7 +34,6 @@ export const DocsPage: React.FC<DocsPageProps> = ({
 
   const uploadCurl = `curl -X POST ${origin}/api/images/upload \\
   -H "Authorization: Bearer <FIREBASE_ID_TOKEN>" \\
-  -H "X-Drive-Token: <GOOGLE_DRIVE_ACCESS_TOKEN>" \\
   -F "file=@product-shirt.jpg" \\
   -F "public=true"`;
 

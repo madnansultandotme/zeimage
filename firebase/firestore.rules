@@ -121,6 +121,15 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidDriveCredential(data) {
+      return data.keys().hasAll(['userId', 'refreshToken', 'scope', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'refreshToken', 'scope', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.refreshToken is string && data.refreshToken.size() >= 20 && data.refreshToken.size() <= 4096
+        && data.scope is string && data.scope.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
     function isValidAppSettings(data) {
       return data.keys().hasAll([
           'id', 'userId', 'appName', 'appUrl', 'maxUploadSizeMb',
@@ -272,6 +281,27 @@ service cloud.firestore {
       allow delete: if isEmailVerified() && isValidId(connectionId) && (existing().userId == request.auth.uid || isAdmin());
     }
 
+    // Encrypted Google Drive refresh token (AES-256-GCM; the key exists only on the server).
+    // Owner-only and never listable. Admins cannot read it.
+    match /driveCredentials/{credentialId} {
+      allow get: if isSignedIn() && isValidId(credentialId) && credentialId == request.auth.uid;
+      allow create: if isEmailVerified()
+        && isValidId(credentialId)
+        && credentialId == request.auth.uid
+        && isValidDriveCredential(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(credentialId)
+        && credentialId == request.auth.uid
+        && isValidDriveCredential(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['refreshToken', 'scope', 'updatedAt']);
+      allow delete: if isEmailVerified() && isValidId(credentialId) && credentialId == request.auth.uid;
+    }
     match /appSettings/{settingId} {
       allow get: if isSignedIn() && isValidId(settingId) && (settingId == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());

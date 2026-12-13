@@ -19,6 +19,21 @@ export function getFirebaseConfig() {
   };
 }
 
+/**
+ * Google OAuth web client used for the server-side Drive authorization-code flow.
+ * `encryptionSecret` protects stored refresh tokens and signs the OAuth `state`.
+ */
+export function getDriveOAuthConfig() {
+  const encryptionSecret = required('DRIVE_TOKEN_ENCRYPTION_KEY');
+  if (encryptionSecret.length < 32) {
+    throw new Error('DRIVE_TOKEN_ENCRYPTION_KEY must be at least 32 characters (use 32 random bytes, base64-encoded).');
+  }
+  return {
+    clientId: required('GOOGLE_OAUTH_CLIENT_ID'),
+    clientSecret: required('GOOGLE_OAUTH_CLIENT_SECRET'),
+    encryptionSecret,
+  };
+}
 export const MAX_UPLOAD_HARD_LIMIT_MB = 50;
 
 /** Default per-upload size cap in MB, clamped to 1..50. */
