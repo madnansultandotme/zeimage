@@ -49,7 +49,17 @@ export function getDefaultMaxUploadMb(): number {
  */
 export function getBaseUrl(request: Request): string {
   const configured = process.env.APP_URL?.trim();
-  if (configured) return configured.replace(/\/+$/, '');
+  if (configured) {
+    try {
+      const url = new URL(configured);
+      if (url.protocol === 'https:' || url.protocol === 'http:') return url.origin;
+    } catch {
+      // Fall through to the request's own origin.
+    }
+    console.warn(
+      `[config] APP_URL is set to "${configured}", which is not a valid http(s) URL (for example https://zeimage.vercel.app). Ignoring it.`,
+    );
+  }
 
   const proto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
   const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
