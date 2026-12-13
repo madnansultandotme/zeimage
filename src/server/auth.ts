@@ -1,6 +1,5 @@
 import 'server-only';
-import { getApp, getApps, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { getFirebaseConfig } from './config';
 import { ApiError } from './http';
 
@@ -13,11 +12,20 @@ export interface Session {
   driveToken: string | null;
 }
 
-function adminAuth() {
-  const app = getApps().length
-    ? getApp()
-    : initializeApp({ projectId: getFirebaseConfig().projectId });
-  return getAuth(app);
+const FIREBASE_JWKS = createRemoteJWKSet(
+  new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'),
+);
+
+/** Verifies a Firebase ID token (RS256, issued by securetoken.google.com for this project). */
+async function verifyFirebaseIdToken(idToken: string): Promise<{ uid: string; email: string | null }> {
+  const { projectId } = getFirebaseConfig();
+  const { payload } = await jwtVerify(idToken, FIREBASE_JWKS, {
+    algorithms: ['RS256'],
+    issuer: `https://securetoken.google.com/${projectId}`,
+    audience: projectId,
+  });
+  if (typeof payload.sub !== 'string' || !payload.sub) throw new Error('Token has no subject.');
+  return { uid: payload.sub, email: typeof payload.email === 'string' ? payload.email : null };
 }
 
 /**
@@ -44,7 +52,7 @@ export async function requireSession(
 
   let decoded;
   try {
-    decoded = await adminAuth().verifyIdToken(idToken);
+    decoded = await verifyFirebaseIdToken(idToken);
   } catch (error) {
     console.error('[auth] ID token verification failed:', error);
     throw new ApiError('Invalid or expired session. Please sign in again.', 401);
@@ -59,5 +67,5 @@ export async function requireSession(
     );
   }
 
-  return { uid: decoded.uid, email: decoded.email ?? null, idToken, driveToken };
+  return { uid: decoded.uid, email: decoded.email, idToken, driveToken };
 }
