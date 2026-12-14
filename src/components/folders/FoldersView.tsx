@@ -2,14 +2,16 @@
 
 import React, { useMemo, useState } from 'react';
 import {
+  Check,
   ChevronRight,
+  Copy,
   Folder,
   FolderPlus,
   Image as ImageIcon,
   Pencil,
   Trash2,
 } from 'lucide-react';
-import { formatBytes } from '../../lib/api-client';
+import { copyTextToClipboard, formatBytes } from '../../lib/api-client';
 import type { FolderRecord, ImageRecord } from '../../types/domain';
 
 interface FoldersViewProps {
@@ -38,6 +40,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({
   const [creating, setCreating] = useState(false);
   const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
+  const [copiedFolderId, setCopiedFolderId] = useState<string | null>(null);
 
   const breadcrumbs = useMemo(() => {
     const chain: FolderRecord[] = [];
@@ -252,7 +255,29 @@ export const FoldersView: React.FC<FoldersViewProps> = ({
                       </>
                     )}
                   </div>
-                </div>
+                  <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
+                    <span>API folder ID</span>
+                    <code className="truncate rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-700">
+                      {folder.id}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (await copyTextToClipboard(folder.id)) {
+                          setCopiedFolderId(folder.id);
+                          window.setTimeout(() => setCopiedFolderId(null), 1600);
+                        }
+                      }}
+                      aria-label={`Copy ID of folder ${folder.name}`}
+                      className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                    >
+                      {copiedFolderId === folder.id ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>                </div>
 
                 <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
                   <button

@@ -1,7 +1,8 @@
 import { requireSession } from '@/server/auth';
 import { openFileStream } from '@/server/drive';
 import { getDoc } from '@/server/firestore';
-import { assertValidId, jsonError, route } from '@/server/http';
+import { assertValidId, route } from '@/server/http';
+import { assertOwnedBy } from '@/server/ownership';
 
 /** Owner-only image bytes, for previewing private images in the dashboard. */
 export const GET = route(async (request, ctx: RouteContext<'/api/images/[id]/content'>) => {
@@ -9,8 +10,7 @@ export const GET = route(async (request, ctx: RouteContext<'/api/images/[id]/con
   const { id } = await ctx.params;
   assertValidId(id, 'image');
 
-  const image = await getDoc('images', id, session.idToken);
-  if (!image) return jsonError('Image not found.', 404);
+  const image = assertOwnedBy(await getDoc('images', id, session.idToken), session.uid, 'Image not found.');
 
   const upstream = await openFileStream(session.driveToken, String(image.driveFileId));
   const headers = new Headers({

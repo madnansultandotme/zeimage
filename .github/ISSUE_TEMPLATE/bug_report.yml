@@ -1,0 +1,63 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Do not post secrets** (API keys, service account JSON, OAuth client secret, tokens) in this issue.
+        For a security problem, do not open an issue. Follow [SECURITY.md](https://github.com/madnansultandotme/zeimage/blob/main/SECURITY.md).
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options:
+        - Hosted instance (zeimage.vercel.app)
+        - Self-hosted on Vercel
+        - Self-hosted with Docker
+        - Self-hosted with Node.js
+        - Local development
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Dashboard
+        - API (/api/v1)
+        - Image delivery (/img/...)
+        - Connecting Google Drive
+        - Sign-in
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? Include the error message or the API error `code`.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: A curl command (with the key removed) or a short list of steps.
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: The commit hash or release you run. Leave blank for the hosted instance.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or response
+      description: Relevant server logs or the JSON response. Remove anything secret first.
+      render: text

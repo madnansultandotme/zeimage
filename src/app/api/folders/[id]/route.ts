@@ -1,7 +1,8 @@
 import { requireSession } from '@/server/auth';
 import * as drive from '@/server/drive';
 import { commit, getDoc } from '@/server/firestore';
-import { ApiError, assertValidId, parseJson, route } from '@/server/http';
+import { assertValidId, parseJson, route } from '@/server/http';
+import { assertOwnedBy } from '@/server/ownership';
 import { updateFolderSchema } from '@/server/schemas';
 
 export const PATCH = route(async (request, ctx: RouteContext<'/api/folders/[id]'>) => {
@@ -10,8 +11,7 @@ export const PATCH = route(async (request, ctx: RouteContext<'/api/folders/[id]'
   assertValidId(id, 'folder');
   const { name } = await parseJson(request, updateFolderSchema, 'Invalid folder name.');
 
-  const folder = await getDoc('folders', id, session.idToken);
-  if (!folder) throw new ApiError('Folder not found.', 404);
+  const folder = assertOwnedBy(await getDoc('folders', id, session.idToken), session.uid, 'Folder not found.');
 
   await drive.renameFile(session.driveToken, String(folder.driveFolderId), name);
   await commit(
@@ -36,8 +36,7 @@ export const DELETE = route(async (request, ctx: RouteContext<'/api/folders/[id]
   const { id } = await ctx.params;
   assertValidId(id, 'folder');
 
-  const folder = await getDoc('folders', id, session.idToken);
-  if (!folder) throw new ApiError('Folder not found.', 404);
+  const folder = assertOwnedBy(await getDoc('folders', id, session.idToken), session.uid, 'Folder not found.');
 
   await drive.deleteFile(session.driveToken, String(folder.driveFolderId));
   await commit([{ op: 'delete', collection: 'folders', id }], session.idToken);

@@ -1,73 +1,47 @@
-# Known issues and setup checklist
+# Known issues
 
-State of the Next.js migration of ZeImage. Everything below is either something you must configure before the app can run, or a known gap compared with the original Vite/Express project.
+Gaps, unverified behaviour and trade-offs in the current code. For setup steps see [SELF_HOSTING.md](SELF_HOSTING.md).
 
-Verified so far: `tsc --noEmit`, `eslint` (no errors) and `next build` all pass. **Nothing has been run against real Firebase or Google Drive**, so sign-in, Drive calls and uploads are untested.
+## Verified, and not verified
 
-## 1. Required configuration (the app will not start without these)
+Checked on every change: `tsc --noEmit`, ESLint (no errors), the Vitest unit tests and `next build`.
 
-| # | What | Where |
-|---|------|-------|
-| 1 | Create `.env.local` from `.env.example` and fill in the `NEXT_PUBLIC_FIREBASE_*` values | project root |
-| 2 | Use your own Firebase project. The original config belonged to an AI Studio-owned project, so Google sign-in will probably fail on `localhost` | Firebase console |
-| 3 | Enable **Google** as a sign-in provider and add `localhost` and your production domains under Authentication → Settings → Authorized domains | Firebase console |
-| 4 | Enable the **Google Drive API** and configure the OAuth consent screen with the `drive.file` scope | Google Cloud console |
-| 5 | Create the Firestore database. If it is not the default one, set `NEXT_PUBLIC_FIREBASE_DATABASE_ID` | Firebase console |
-| 6 | Deploy `firebase/firestore.rules` to that database (there is no `firebase.json` yet, so paste it in the console or add the file and use the Firebase CLI) | Firebase console |
+**Not run against real Firebase, Google Drive or a Docker daemon.** Unit tests cover the pure logic (key handling, encryption, OAuth state, rate limiting, ownership checks, query building, config parsing, the TypeScript client). These parts still need a real end-to-end check on your own deployment:
 
-Note: `NEXT_PUBLIC_*` values are inlined at build time. After changing them, restart `npm run dev` or rebuild.
-
-## 2. Hardcoded values to change
-
-- **Bootstrap admin email.** `ats7531331@gmail.com` is hardcoded in two places, and both must change together:
-  - `src/lib/firebase.ts` (`ADMIN_BOOTSTRAPPED_EMAIL`, around line 245)
-  - `firebase/firestore.rules` (`isBootstrappedAdmin()`, around line 31)
-
-  The client check only decides the role written to a new user profile. The rules are what actually grant admin access.
-
-## 3. Not verified at runtime
-
-- **Direct-to-Drive upload for files over 4 MB** (`/api/images/upload-session`, browser PUT to Google, then `/api/images/finalize`). It depends on Google returning CORS headers for the upload session when the `Origin` header is sent at creation. If browsers block the PUT, uploads over 4 MB fail while smaller uploads still work. The threshold is `DIRECT_REQUEST_MAX_BYTES` in `src/lib/api-client.ts`.
-- **Google sign-in popup and Drive token handling** in `src/lib/firebase.ts`.
-- **Firestore REST calls made with the user's ID token** (`src/server/firestore.ts`). They rely on the rules accepting the writes exactly as the server builds them, including the `updateMask` plus `updatedAt` transform combination copied from the original.
+- **Service account access to Firestore.** The `/api/v1` routes mint a token from `FIREBASE_SERVICE_ACCOUNT` and call Firestore REST with it. Check that the account has permission to read and write Firestore. A key created from Firebase **Project settings > Service accounts** normally does.
+- **Firestore indexes.** Listing images with `folderId`, and the dashboard queries, need the indexes in `firebase/firestore.indexes.json`. Until `firebase deploy --only firestore` finishes and the indexes build, those queries fail with a "requires an index" error.
+- **Firestore rules.** `firebase/firestore.rules` was edited by hand (admins collection) and is not covered by the emulator tests. `@firebase/eslint-plugin-security-rules` is installed but not wired into `eslint.config.mjs`, so the rules file is not linted.
+- **Google Drive connection** with a real OAuth client: consent, refresh token storage, token refresh, revoke.
+- **Direct-to-Drive upload for files over 4 MB** in the dashboard (`/api/images/upload-session`, browser PUT to Google, then `/api/images/finalize`). It depends on Google returning CORS headers for the upload session when the `Origin` header is sent at creation. If browsers block the PUT, uploads over 4 MB fail while smaller uploads still work. The threshold is `DIRECT_REQUEST_MAX_BYTES` in `src/lib/api-client.ts`.
 - **Public image delivery** (`src/app/img/[id]/route.ts`) relies on Google's anonymous download endpoints for shared files. Google can change how those behave (for example an HTML interstitial for some files). When that happens the route returns 404.
+- **The Docker image.** The `Dockerfile` and `docker-compose.yml` were written and the Compose file validated, but the image was not built here. CI builds it on every push.
 
-## 4. Missing compared with the original project
+## API limitations
 
-- `POST /api/v1/images` (the API-key upload endpoint). The original was only a stub returning 401 or 501, and it was not ported. Keys created in Settings → API are stored but nothing accepts them yet.
-- Tests. `tests/image-storage.test.ts` from the original was not ported, and there are no route tests.
-- Docs from the original: `README.md` (the current one is the `create-next-app` default), `docs/GOOGLE_CLOUD_SETUP.md`, `security_spec.md`.
-- `@firebase/eslint-plugin-security-rules` is installed but not wired into `eslint.config.mjs`, so the rules file is not linted.
-- No `firebase.json`, so rules cannot be deployed with the Firebase CLI yet.
-- No deployment files: `Dockerfile`, `docker-compose.yml`, `vercel.json`, and `output: 'standalone'` in `next.config.ts` for self-hosting.
-- No CI workflow.
+- **Upload size on Vercel.** `POST /api/v1/images` sends the whole file in one request. Vercel rejects request bodies above about 4.5 MB before ZeImage sees them. The dashboard avoids this with direct-to-Drive uploads, which the API does not offer yet. Self-hosted Node.js and Docker have no such limit.
+- **No folder endpoints.** The API can upload into a folder (`folderId`) and filter by it, but creating, renaming and listing folders is dashboard-only. Copy a folder's ID from the **Folders** page.
+- **No update endpoint.** Renaming, moving and changing visibility of an existing image is dashboard-only. Delete and re-upload through the API instead.
+- **Keys have no scopes or expiry.** Every key can upload, read and delete. There is no `lastUsedAt`. Revoke a key by deleting it.
+- **Old keys do not work.** Keys that start with `iv_live_` come from before the rename. The dashboard marks them as legacy, and they must be recreated.
+- **Rate limits are per process** unless Upstash is configured. On Vercel each serverless instance has its own memory, so the limits are not shared. If Redis is down, the limiter lets requests through.
+- **One Drive connection per user.** All of a user's keys upload to the same Google Drive account.
 
-## 5. Behaviour to be aware of
+## Behaviour to be aware of
 
-- **Drive access depends on a stored refresh token.** Users authorize Drive once and the server keeps an encrypted refresh token (`driveCredentials/{uid}`). Google can still invalidate it: the user revokes access, it goes unused for 6 months, or the OAuth consent screen is in Testing mode (7-day expiry). The app then asks the user to reconnect. Changing `DRIVE_TOKEN_ENCRYPTION_KEY` also forces every user to reconnect.
-- **Rate limiting is per process unless Upstash is configured.** On Vercel each serverless instance has its own memory, so the limits are not shared. Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for shared limits. If Redis is down, the limiter lets requests through.
-- **Requests up to ~4.5 MB on Vercel.** The single-request upload route (`/api/images/upload`) is subject to Vercel's request body limit. The web UI avoids this by switching to the direct-to-Drive path above 4 MB, but external callers using `curl` against that route are capped on Vercel.
-- **`/img/:id` streams from Drive.** Vercel Functions have a maximum duration, so very large images on slow connections can be cut off.
+- **Admins see every user's records in the dashboard.** An admin (a user with an `admins/{uid}` document) can read all users' images and folders, because the rules allow it and the dashboard queries without a `userId` filter. On a public hosted instance, create admin documents only for people who should have that access. Admins cannot read Drive refresh tokens.
+- **The API bypasses Firestore security rules.** API-key requests use a service account, so ownership is enforced in code (`assertOwnedBy`, and `userId` filters). Any new API route that reads a user-owned record must do the same. See [ARCHITECTURE.md](ARCHITECTURE.md).
+- **Drive access depends on a stored refresh token.** Google can invalidate it: the user revokes access, it goes unused for 6 months, or the OAuth consent screen is in Testing mode (7-day expiry). The app then asks the user to reconnect, and API calls return `409 DRIVE_NOT_CONNECTED`. Changing `DRIVE_TOKEN_ENCRYPTION_KEY` forces every user to reconnect.
+- **`/img/:id` streams from Drive through the server.** Hosting limits on bandwidth and function duration apply, and very large images on slow connections can be cut off on serverless platforms.
 - **Folder deletion removes the Drive folder and everything inside it**, but image records inside it stay in the catalog until the next Drive sync marks them missing.
-- **Uploads over 4 MB are validated after upload.** The file lands in Drive first and is deleted if `finalize` rejects it, so a rejected file briefly exists in the user's Drive.
-- **Landing page images use `<img>`**, which triggers four `@next/next/no-img-element` lint warnings. They are warnings, not errors.
-- **`cacheComponents` is on** (the `create-next-app` default for this Next.js version). The API routes are dynamic, and the pages are client-rendered shells, so it has no visible effect today. The `runtime`, `dynamic` and `revalidate` route exports are not allowed while it is on.
+- **Uploads over 4 MB in the dashboard are validated after upload.** The file lands in Drive first and is deleted if `finalize` rejects it, so a rejected file briefly exists in the user's Drive.
+- **Landing page and thumbnails use `<img>`**, which triggers `@next/next/no-img-element` lint warnings. They are warnings, not errors.
+- **`cacheComponents` is on.** The API routes are dynamic and the pages are client-rendered shells, so it has no visible effect today. The `runtime`, `dynamic` and `revalidate` route exports are not allowed while it is on.
 - **`next.config.ts` has a Turbopack rule for `@tailwindcss/turbopack`** generated by the scaffold. It was left as generated.
 
-## 6. Optional configuration
+## Ideas not done yet
 
-| Variable | Purpose |
-|----------|---------|
-| `APP_URL` | Base URL used in generated image URLs. If empty, the request origin is used. |
-| `GOOGLE_DRIVE_ROOT_FOLDER_ID` | Pre-select the Drive folder used as the library root. |
-| `MAX_UPLOAD_SIZE_MB` | Default upload cap, 1 to 50. Each workspace can lower it in Settings. |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Shared rate limiting across serverless instances. |
-
-## 7. Commands
-
-```bash
-npm run dev      # development server on http://localhost:3000
-npm run build    # production build (needs the NEXT_PUBLIC_FIREBASE_* values)
-npm run lint     # eslint
-npx tsc --noEmit # type check
-```
+- Direct-to-Drive uploads and image updates in the API.
+- Per-key scopes, expiry and usage statistics.
+- Image resizing and format conversion through URL parameters.
+- Folder endpoints in the API.
+- Emulator tests for `firestore.rules`.

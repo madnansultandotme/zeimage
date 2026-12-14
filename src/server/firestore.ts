@@ -139,6 +139,69 @@ export async function commitInBatches(writes: Write[], idToken: string, size = 4
   }
 }
 
+export interface CollectionQuery {
+  collection: string;
+  /** Equality filters, combined with AND. */
+  where?: Array<{ field: string; value: string | number | boolean }>;
+  /** Newest first. Ties are broken by document ID so pages are stable. */
+  orderByDescending: string;
+  limit: number;
+  /** Resume after this document: its sort-field value (an ISO timestamp) and its document ID. */
+  after?: { value: string; id: string };
+}
+
+/** Builds the Firestore REST `structuredQuery` body. Exported for unit tests. */
+export function buildStructuredQuery(query: CollectionQuery): Record<string, unknown> {
+  const { dbPath } = endpoints();
+  const filters = (query.where ?? []).map(({ field, value }) => ({
+    fieldFilter: { field: { fieldPath: field }, op: 'EQUAL', value: encodeFields({ v: value }).v },
+  }));
+
+  const structuredQuery: Record<string, unknown> = {
+    from: [{ collectionId: query.collection }],
+    orderBy: [
+      { field: { fieldPath: query.orderByDescending }, direction: 'DESCENDING' },
+      { field: { fieldPath: '__name__' }, direction: 'DESCENDING' },
+    ],
+    limit: query.limit,
+  };
+  if (filters.length === 1) structuredQuery.where = filters[0];
+  else if (filters.length > 1) structuredQuery.where = { compositeFilter: { op: 'AND', filters } };
+  if (query.after) {
+    structuredQuery.startAt = {
+      values: [
+        { timestampValue: query.after.value },
+        { referenceValue: `${dbPath}/${query.collection}/${query.after.id}` },
+      ],
+      // `before: false` resumes strictly after the cursor document.
+      before: false,
+    };
+  }
+  return structuredQuery;
+}
+
+/**
+ * Runs a query and returns the matching documents' fields.
+ * Needs a composite index for the filter and sort fields (see firebase/firestore.indexes.json).
+ */
+export async function queryDocs(query: CollectionQuery, token: string): Promise<DocData[]> {
+  const res = await fetch(`https://firestore.googleapis.com/v1/${endpoints().dbPath}:runQuery`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery: buildStructuredQuery(query) }),
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    console.error(`[firestore] query ${query.collection} failed (${res.status}):`, await res.text());
+    throw new ApiError(
+      res.status === 403 ? 'You do not have permission to read this data.' : 'Unable to read from the database.',
+      res.status === 403 ? 403 : 502,
+    );
+  }
+  const rows = (await res.json()) as Array<{ document?: { fields?: Record<string, Record<string, unknown>> } }>;
+  return rows.filter((row) => row.document).map((row) => decodeFields(row.document?.fields));
+}
+
 export interface PublicImageRef {
   id: string;
   driveFileId: string;

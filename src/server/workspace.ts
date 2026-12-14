@@ -2,11 +2,11 @@ import 'server-only';
 import { nanoid } from 'nanoid';
 import type { SupportedMimeType } from '@/types/domain';
 import type { Session } from './auth';
-import { getDefaultRootFolderId } from './config';
+import { getDefaultMaxUploadMb, getDefaultRootFolderId } from './config';
 import * as drive from './drive';
 import { commit, getDoc, type DocData } from './firestore';
-import { ApiError } from './http';
 import { SUPPORTED_MIME_TYPES, uniqueFilename } from './image-validation';
+import { assertOwnedBy } from './ownership';
 
 /**
  * Resolves the Drive folder an operation targets: a user folder when `folderId` is given,
@@ -17,8 +17,11 @@ export async function resolveDriveFolder(
   folderId: string | null | undefined,
 ): Promise<string> {
   if (folderId) {
-    const folder = await getDoc('folders', folderId, session.idToken);
-    if (!folder) throw new ApiError('Target folder not found.', 404);
+    const folder = assertOwnedBy(
+      await getDoc('folders', folderId, session.idToken),
+      session.uid,
+      'Target folder not found.',
+    );
     return String(folder.driveFolderId);
   }
   const connection = await getDoc('storageConnections', session.uid, session.idToken);
@@ -35,6 +38,30 @@ export async function availableFilename(
 ): Promise<string> {
   const siblings = await drive.listFiles(session.driveToken, driveFolderId);
   return uniqueFilename(desired, siblings.map((f) => f.name));
+}
+
+export interface OwnerSettings {
+  apiEnabled: boolean;
+  /** Effective per-upload cap in MB: the owner's setting, never above the server-wide cap. */
+  maxUploadSizeMb: number;
+  allowedFormats: SupportedMimeType[];
+  defaultPublic: boolean;
+}
+
+/**
+ * Reads a user's saved workspace settings for API requests, which must not trust request fields.
+ * A user who has never opened Settings has no document yet, so defaults apply.
+ */
+export async function loadOwnerSettings(uid: string, token: string): Promise<OwnerSettings> {
+  const doc = await getDoc('appSettings', uid, token);
+  const serverCap = getDefaultMaxUploadMb();
+  const requested = Number(doc?.maxUploadSizeMb);
+  return {
+    apiEnabled: doc?.apiEnabled !== false,
+    maxUploadSizeMb: Number.isFinite(requested) && requested >= 1 ? Math.min(requested, serverCap) : serverCap,
+    allowedFormats: parseAllowedFormats(doc?.allowedFormats),
+    defaultPublic: doc?.defaultPublic !== false,
+  };
 }
 
 export function newImageId(): string {

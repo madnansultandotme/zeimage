@@ -128,7 +128,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   // This provider only mounts for a signed-in user (see DashboardShell), so load on mount.
   useEffect(() => {
-    void refresh();
+    // Started from a microtask: refresh() sets the loading flag, which must not happen synchronously in an effect body.
+    void Promise.resolve().then(refresh);
   }, [refresh]);
 
   const loadMoreImages = useCallback(async () => {

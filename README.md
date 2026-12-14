@@ -1,119 +1,110 @@
 # ZeImage
 
-ZeImage is a media storage and delivery platform backed by Google Drive. Users sign in with Google, upload images into a Drive folder the app manages, and get a stable URL (`/img/img_xxxxx`) that other websites can embed. The server resolves the ID and streams the image bytes from Drive with the correct `Content-Type` and caching headers, so links keep working when files are moved or renamed inside the library.
+[![CI](https://github.com/madnansultandotme/zeimage/actions/workflows/ci.yml/badge.svg)](https://github.com/madnansultandotme/zeimage/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/github/license/madnansultandotme/zeimage)](LICENSE)
+
+Image hosting on your own Google Drive, with an API for developers.
+
+Upload images from your code, get a stable URL for each, and embed it anywhere. The files live in **your Google Drive**, so there is no per-image or per-GB bill from ZeImage, and 15 GB is free with a Google account. A small app can use it instead of a paid image hosting service.
+
+Hosted instance: **https://zeimage.vercel.app**. The project is open source, so you can also run your own copy.
+
+```bash
+curl -X POST https://zeimage.vercel.app/api/v1/images \
+  -H "Authorization: Bearer $ZEIMAGE_API_KEY" \
+  -F "file=@photo.jpg"
+```
+
+```json
+{
+  "id": "img_k9x4m2p8q1ab",
+  "mimeType": "image/jpeg",
+  "width": 1200,
+  "height": 900,
+  "public": true,
+  "url": "https://zeimage.vercel.app/img/img_k9x4m2p8q1ab"
+}
+```
+
+```html
+<img src="https://zeimage.vercel.app/img/img_k9x4m2p8q1ab" alt="Product photo" />
+```
 
 ## Features
 
-- Google sign-in through Firebase Authentication, with Drive access limited to the `drive.file` scope (files and folders the app creates or opens).
-- Upload, rename, move, delete and organise images in nested folders.
-- Public or private visibility per image, with a stable delivery URL for public images.
-- Direct-to-Drive upload for files over 4 MB, so large files bypass the serverless request body limit.
-- Drive sync that marks images missing from Drive.
-- Per-workspace settings, including a lower upload size cap and Drive root folder selection.
-- Rate limiting, in memory by default or shared through Upstash Redis.
-- Built-in developer documentation at `/docs`.
+- **Developer API.** Upload, list, get and delete images with an API key. OpenAPI spec at [`/openapi.json`](public/openapi.json), a one-file [TypeScript client](sdk/zeimage.ts), and examples for curl, Node.js and Next.js.
+- **Stable URLs.** `/img/<id>` serves the image with the right `Content-Type` and cache headers. The Drive file ID never appears in the URL, and you can switch an image to private at any time.
+- **Your storage, your control.** ZeImage only gets the `drive.file` permission, which covers files and folders it creates. Disconnect or revoke access whenever you like.
+- **Dashboard.** Upload, organise into folders, rename, move, and toggle public or private.
+- **Safe uploads.** The format is detected from the file's bytes, SVGs with scripts are rejected, and size and format limits are yours to set.
+- **Per-key rate limits** with standard `Retry-After` and `X-RateLimit-*` headers.
+- **Self-hostable** on Vercel, Node.js or Docker, with your own Firebase project.
+
+## Get started as a developer
+
+1. Sign in at https://zeimage.vercel.app with Google.
+2. Connect Google Drive in **Settings > Storage**.
+3. Create an API key in **Settings > API**.
+4. Upload with the command above.
+
+The full guide, with Node.js, TypeScript and Next.js examples, limits and error codes, is in [docs/USING_THE_API.md](docs/USING_THE_API.md).
+
+## Run your own
+
+You need a Firebase project (Google sign-in and Firestore), a Google Cloud OAuth client for Drive access, and somewhere to run the app.
+
+```bash
+git clone https://github.com/madnansultandotme/zeimage.git
+cd zeimage
+npm install
+cp .env.example .env.local      # PowerShell: Copy-Item .env.example .env.local
+# fill in .env.local, deploy the Firestore rules, then:
+npm run dev                     # http://localhost:3000
+```
+
+Step-by-step setup, including the first admin, is in [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md). To run in Docker, use `docker compose up --build` (see [docs/DOCKER.md](docs/DOCKER.md)). After starting, open `/api/health` to check that every required setting is present.
+
+## How it works
+
+```
+Your app ──API key──> ZeImage ──> Google Drive   (image bytes, in the owner's Drive)
+                         │
+                         └──────> Firestore       (catalog: images, folders, keys, settings)
+
+Visitors ──GET /img/<id>──> ZeImage ──streams──> Google Drive
+```
+
+Sign-in uses Firebase Authentication. Drive access is a separate one-time OAuth consent, after which the server keeps an encrypted refresh token, so uploads work without the user being online. API keys are verified against a stored hash. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the details.
+
+## Documentation
+
+| Document | What it covers |
+|----------|----------------|
+| [Using the API](docs/USING_THE_API.md) | Keys, endpoints, examples, limits, errors |
+| [Self-hosting](docs/SELF_HOSTING.md) | Firebase, service account, rules, environment, first admin |
+| [Google Cloud setup](docs/GOOGLE_CLOUD_SETUP.md) | OAuth client and consent screen for Drive access |
+| [Docker](docs/DOCKER.md) | Image, Compose, reverse proxy |
+| [Architecture](docs/ARCHITECTURE.md) | How authentication, Drive access and Firestore fit together |
+| [Known issues](docs/KNOWN_ISSUES.md) | Limitations and what has not been verified |
+| [`public/openapi.json`](public/openapi.json) | OpenAPI 3 description of the API |
 
 ## Tech stack
 
-- Next.js 16 (App Router, Turbopack, Cache Components) and React 19
-- Firebase Authentication and Firestore (rules in `firebase/firestore.rules`)
-- Google Drive API
-- Tailwind CSS 4
-- Zod for request validation
-- TypeScript
+Next.js 16 (App Router) and React 19, TypeScript, Tailwind CSS 4, Firebase Authentication and Firestore, the Google Drive API, Zod, Vitest.
 
-## Getting started
-
-### Prerequisites
-
-- Node.js 20 or newer
-- A Firebase project with Google sign-in and a Firestore database
-- A Google Cloud project with the Google Drive API enabled and the OAuth consent screen configured with the `drive.file` scope
-
-### Install and configure
+## Development
 
 ```bash
-npm install
-cp .env.example .env.local   # on Windows PowerShell: Copy-Item .env.example .env.local
+npm run dev         # development server
+npm run build       # production build
+npm run start       # serve the production build
+npm run lint        # ESLint
+npm test            # unit tests
+npx tsc --noEmit    # type check
 ```
 
-Fill in `.env.local`. The six `NEXT_PUBLIC_FIREBASE_*` values come from Firebase console > Project settings > General > Your apps.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. To report a security problem, follow [SECURITY.md](SECURITY.md).
 
-In the Firebase console:
+## License
 
-1. Enable **Google** as a sign-in provider.
-2. Add `localhost` and your production domains under Authentication > Settings > Authorized domains.
-3. Create the Firestore database. If it is not the `(default)` database, set `NEXT_PUBLIC_FIREBASE_DATABASE_ID`.
-4. Deploy `firebase/firestore.rules` to that database.
-
-Before first use, change the hardcoded bootstrap admin email in both `src/lib/firebase.ts` (`ADMIN_BOOTSTRAPPED_EMAIL`) and `firebase/firestore.rules` (`isBootstrappedAdmin()`). The two must match. See [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) for details.
-
-### Run
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000).
-
-`NEXT_PUBLIC_*` values are inlined at build time. Restart the dev server or rebuild after changing them.
-
-## Environment variables
-
-| Variable | Required | Purpose |
-|----------|----------|---------|
-| `NEXT_PUBLIC_FIREBASE_API_KEY` | Yes | Firebase web config |
-| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | Yes | Firebase web config |
-| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | Yes | Firebase web config |
-| `NEXT_PUBLIC_FIREBASE_APP_ID` | Yes | Firebase web config |
-| `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | Yes | Firebase web config |
-| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | Yes | Firebase web config |
-| `NEXT_PUBLIC_FIREBASE_DATABASE_ID` | No | Firestore database ID. Empty uses `(default)`. |
-| `APP_URL` | No | Base URL for generated image URLs. Empty uses the request origin. |
-| `GOOGLE_DRIVE_ROOT_FOLDER_ID` | No | Pre-select the Drive folder used as the library root. |
-| `MAX_UPLOAD_SIZE_MB` | No | Default upload cap, 1 to 50 (default 15). |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | No | Shared rate limiting across serverless instances. |
-
-The Firebase web config values are public by design. Access is enforced by `firebase/firestore.rules` and Google sign-in.
-
-## Scripts
-
-```bash
-npm run dev       # development server
-npm run build     # production build
-npm run start     # serve the production build
-npm run lint      # eslint
-npx tsc --noEmit  # type check
-```
-
-## Project structure
-
-```
-src/app/            Pages and API routes (dashboard, docs, /img/[id], /api/*)
-src/components/     UI components (landing, dashboard, settings, providers)
-src/lib/            Client helpers (Firebase, API client)
-src/server/         Server code (Drive, Firestore REST, auth, uploads, rate limiting)
-src/types/          Shared domain types
-firebase/           Firestore security rules and data blueprint
-docs/               Additional documentation
-```
-
-## Delivery URLs
-
-Public images are served from `/img/<id>`. Embed them anywhere:
-
-```html
-<img src="https://your-domain.com/img/img_xxxxx" alt="..." />
-```
-
-The route reads the file through Google's anonymous download endpoints, so the file must be shared publicly in Drive, which ZeImage does when you mark an image public.
-
-## Deployment
-
-The app deploys to Vercel without extra configuration. Set the environment variables in the project settings, and set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` so rate limits are shared across instances. Add your production domain to the Firebase authorized domains.
-
-On Vercel, the single-request upload route (`/api/images/upload`) is limited to about 4.5 MB by the platform body limit. The web UI avoids this by uploading larger files directly to Drive.
-
-## Known issues
-
-Setup gaps, unverified behaviour and missing pieces are tracked in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md). Notably, the API-key upload endpoint (`POST /api/v1/images`) is not implemented, and there are no automated tests yet.
+[Apache License 2.0](LICENSE). See [NOTICE](NOTICE).

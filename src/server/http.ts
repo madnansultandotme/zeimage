@@ -8,14 +8,21 @@ export class ApiError extends Error {
     message: string,
     readonly status: number = 500,
     readonly code?: string,
+    /** Extra response headers, for example Retry-After on a 429. */
+    readonly headers?: Record<string, string>,
   ) {
     super(message);
     this.name = 'ApiError';
   }
 }
 
-export function jsonError(message: string, status: number, code?: string): Response {
-  return Response.json(code ? { error: message, code } : { error: message }, { status });
+export function jsonError(
+  message: string,
+  status: number,
+  code?: string,
+  headers?: Record<string, string>,
+): Response {
+  return Response.json(code ? { error: message, code } : { error: message }, { status, headers });
 }
 
 /**
@@ -32,7 +39,7 @@ export function route<Ctx>(
       // Let Next.js handle its own control-flow errors (e.g. prerender interruption).
       unstable_rethrow(error);
       if (error instanceof ApiError) {
-        return jsonError(error.message, error.status, error.code);
+        return jsonError(error.message, error.status, error.code, error.headers);
       }
       console.error(`[api] ${request.method} ${request.nextUrl.pathname} failed:`, error);
       return jsonError('Something went wrong. Please try again.', 500);

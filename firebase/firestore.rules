@@ -27,13 +27,11 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
-    function isBootstrappedAdmin() {
-      return isEmailVerified() && request.auth.token.email == 'ats7531331@gmail.com';
-    }
-
+    // An admin is a user with a document at admins/{uid}. Browsers cannot write to that collection
+    // (see the admins rule below), so the first admin is created in the Firebase console or with
+    // the Admin SDK. No email address is trusted by these rules.
     function isAdmin() {
-      return isBootstrappedAdmin() ||
-        (isEmailVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+      return isEmailVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
     function isValidUser(data) {
@@ -161,6 +159,13 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    // Marks a user as an admin. A signed-in user may check whether THEIR OWN document exists, so the
+    // dashboard can show admin tools. Nobody can list the collection, and nobody can write to it from
+    // a browser: do NOT add `create`, `update` or `delete` rules here, or any user could make themselves admin.
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+    }
+
     match /users/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
       allow list: if isAdmin();
@@ -171,7 +176,7 @@ service cloud.firestore {
         && incoming().uid == userId
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
-        && (incoming().role == 'USER' || isBootstrappedAdmin());
+        && incoming().role == 'USER';
       allow update: if isEmailVerified()
         && isValidId(userId)
         && isValidUser(incoming())

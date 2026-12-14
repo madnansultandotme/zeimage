@@ -1,0 +1,320 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "ZeImage API",
+    "version": "1.0.0",
+    "description": "Upload images to your own Google Drive and serve them from stable URLs.\n\nSign in at https://zeimage.vercel.app, connect Google Drive in Settings, and create an API key under Settings > API. Send the key as `Authorization: Bearer <key>`.\n\nRate limits are per API key: 60 write requests (upload, delete) and 600 read requests per minute by default. Every response reports `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (seconds). A rejected request returns 429 with `Retry-After`.",
+    "license": {
+      "name": "Apache 2.0",
+      "url": "https://www.apache.org/licenses/LICENSE-2.0"
+    }
+  },
+  "servers": [
+    { "url": "https://zeimage.vercel.app", "description": "Hosted instance" }
+  ],
+  "tags": [
+    { "name": "Images", "description": "Upload, list, read and delete images." },
+    { "name": "Delivery", "description": "Public image delivery." }
+  ],
+  "security": [{ "bearerAuth": [] }],
+  "paths": {
+    "/api/v1/images": {
+      "get": {
+        "tags": ["Images"],
+        "operationId": "listImages",
+        "summary": "List images",
+        "description": "Returns your images, newest first. Pass `nextPageToken` from a response as `pageToken` to get the next page.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size, 1 to 100.",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+          },
+          {
+            "name": "pageToken",
+            "in": "query",
+            "description": "Opaque cursor from a previous response.",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "folderId",
+            "in": "query",
+            "description": "Only return images in this folder.",
+            "schema": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,128}$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of images.",
+            "headers": { "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" }, "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" }, "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" } },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ImageList" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/NotConfigured" }
+        }
+      },
+      "post": {
+        "tags": ["Images"],
+        "operationId": "uploadImage",
+        "summary": "Upload an image",
+        "description": "Uploads one image to your Google Drive. The format is detected from the file's contents, not its name or `Content-Type`. The maximum size, allowed formats and default visibility come from your Settings. On Vercel, request bodies above about 4.5 MB are rejected by the platform before they reach ZeImage.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": { "type": "string", "format": "binary", "description": "JPEG, PNG, WebP, GIF or SVG." },
+                  "folderId": { "type": "string", "description": "Store the image in this folder. Defaults to your root folder." },
+                  "public": {
+                    "type": "string",
+                    "enum": ["true", "false"],
+                    "description": "Whether the image is publicly reachable at its URL. Defaults to your Settings."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The image was stored.",
+            "headers": { "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" }, "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" }, "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Image" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/DriveNotConnected" },
+          "413": { "$ref": "#/components/responses/TooLarge" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/NotConfigured" }
+        }
+      }
+    },
+    "/api/v1/images/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Image ID, for example `img_k9x4m2p8q1ab`.",
+          "schema": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,128}$" }
+        }
+      ],
+      "get": {
+        "tags": ["Images"],
+        "operationId": "getImage",
+        "summary": "Get an image",
+        "responses": {
+          "200": {
+            "description": "The image.",
+            "headers": { "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" }, "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" }, "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Image" } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/NotConfigured" }
+        }
+      },
+      "delete": {
+        "tags": ["Images"],
+        "operationId": "deleteImage",
+        "summary": "Delete an image",
+        "description": "Deletes the file from your Google Drive and removes it from ZeImage. Its URL stops working.",
+        "responses": {
+          "200": {
+            "description": "The image was deleted.",
+            "headers": { "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" }, "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" }, "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Deleted" } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/DriveNotConnected" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/NotConfigured" }
+        }
+      }
+    },
+    "/img/{id}": {
+      "get": {
+        "tags": ["Delivery"],
+        "operationId": "getImageBytes",
+        "summary": "Serve a public image",
+        "description": "Streams the image bytes with `Content-Type` and `Cache-Control` headers. No authentication. Private or deleted images return 404.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,128}$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image.",
+            "content": {
+              "image/jpeg": { "schema": { "type": "string", "format": "binary" } },
+              "image/png": { "schema": { "type": "string", "format": "binary" } },
+              "image/webp": { "schema": { "type": "string", "format": "binary" } },
+              "image/gif": { "schema": { "type": "string", "format": "binary" } },
+              "image/svg+xml": { "schema": { "type": "string", "format": "binary" } }
+            }
+          },
+          "404": { "description": "The image does not exist or is not public." }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ze_live_key_<id>_<secret>",
+        "description": "An API key from Settings > API."
+      }
+    },
+    "headers": {
+      "RateLimitLimit": {
+        "description": "Requests allowed per minute for this kind of request.",
+        "schema": { "type": "integer" }
+      },
+      "RateLimitRemaining": {
+        "description": "Requests left in the current window.",
+        "schema": { "type": "integer" }
+      },
+      "RateLimitReset": {
+        "description": "Seconds until the window resets.",
+        "schema": { "type": "integer" }
+      }
+    },
+    "schemas": {      "Image": {
+        "type": "object",
+        "required": [
+          "id", "filename", "originalFilename", "mimeType", "size", "width", "height",
+          "extension", "public", "folderId", "status", "url", "createdAt", "updatedAt"
+        ],
+        "properties": {
+          "id": { "type": "string", "example": "img_k9x4m2p8q1ab" },
+          "filename": { "type": "string", "example": "product-shirt.jpg" },
+          "originalFilename": { "type": "string", "example": "Product Shirt.JPG" },
+          "mimeType": {
+            "type": "string",
+            "enum": ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"]
+          },
+          "size": { "type": "integer", "description": "Bytes.", "example": 148290 },
+          "width": { "type": "integer", "description": "Pixels. 0 when unknown.", "example": 1200 },
+          "height": { "type": "integer", "description": "Pixels. 0 when unknown.", "example": 900 },
+          "extension": { "type": "string", "example": "jpg" },
+          "public": { "type": "boolean" },
+          "folderId": { "type": "string", "nullable": true },
+          "status": {
+            "type": "string",
+            "enum": ["active", "missing"],
+            "description": "`missing` means the file was removed from Drive outside ZeImage."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Stable delivery URL. It only resolves while the image is public.",
+            "example": "https://zeimage.vercel.app/img/img_k9x4m2p8q1ab"
+          },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ImageList": {
+        "type": "object",
+        "required": ["data", "nextPageToken"],
+        "properties": {
+          "data": { "type": "array", "items": { "$ref": "#/components/schemas/Image" } },
+          "nextPageToken": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as `pageToken` to get the next page. `null` on the last page."
+          }
+        }
+      },
+      "Deleted": {
+        "type": "object",
+        "required": ["deleted", "id"],
+        "properties": {
+          "deleted": { "type": "boolean", "example": true },
+          "id": { "type": "string" }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": { "type": "string", "description": "A message for humans." },
+          "code": {
+            "type": "string",
+            "description": "A stable code for programs.",
+            "enum": [
+              "API_KEY_REQUIRED", "INVALID_API_KEY", "LEGACY_API_KEY", "API_DISABLED",
+              "DRIVE_NOT_CONNECTED", "API_NOT_CONFIGURED", "RATE_LIMITED",
+              "FILE_REQUIRED", "FILE_TOO_LARGE", "EMPTY_FILE", "UNSUPPORTED_IMAGE",
+              "FORMAT_DISABLED", "UNSAFE_SVG", "INVALID_BODY", "INVALID_FOLDER_ID",
+              "INVALID_LIMIT", "INVALID_PAGE_TOKEN"
+            ]
+          }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "The request is invalid, or the file is not an allowed image.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Unauthorized": {
+        "description": "The API key is missing, invalid, revoked or in the old format (`API_KEY_REQUIRED`, `INVALID_API_KEY`, `LEGACY_API_KEY`).",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Forbidden": {
+        "description": "API access is turned off for this account (`API_DISABLED`).",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "NotFound": {
+        "description": "The image or folder does not exist, or belongs to someone else.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "DriveNotConnected": {
+        "description": "Google Drive is not connected, or access was revoked (`DRIVE_NOT_CONNECTED`). Reconnect it in the dashboard.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "TooLarge": {
+        "description": "The file is larger than the limit in your Settings (`FILE_TOO_LARGE`).",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "RateLimited": {
+        "description": "Too many requests (`RATE_LIMITED`). Wait `Retry-After` seconds.",
+        "headers": {
+          "Retry-After": { "description": "Seconds to wait before retrying.", "schema": { "type": "integer" } },
+          "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+          "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+          "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" }
+        },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "NotConfigured": {
+        "description": "The API is not configured on this server (`API_NOT_CONFIGURED`).",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      }
+    }
+  }
+}

@@ -5,6 +5,7 @@ import {
   AlertCircle,
   Check,
   CheckCircle2,
+  Circle,
   Copy,
   Eye,
   FolderKanban,
@@ -26,6 +27,8 @@ interface OverviewViewProps {
   folders: FolderRecord[];
   storageConnection: StorageConnection | null;
   driveConnected: boolean;
+  /** Whether the user has a working API key. null while it is still loading. */
+  hasApiKey: boolean | null;
   loading: boolean;
   appUrl: string;
   onNavigateUpload: () => void;
@@ -40,6 +43,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   folders,
   storageConnection,
   driveConnected,
+  hasApiKey,
   loading,
   appUrl,
   onNavigateUpload,
@@ -111,6 +115,69 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Getting started checklist: shown until the API is set up and used once */}
+      {!loading && !(driveConnected && hasApiKey === true && totalImages > 0) && (
+        <section className="rounded-xl border border-slate-200 bg-white p-6">
+          <h2 className="font-display text-base font-semibold text-slate-900">Set up the API</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Upload images from your own code and get stable URLs. Three steps.
+          </p>
+          <ol className="mt-4 divide-y divide-slate-200 border-t border-slate-200">
+            {[
+              {
+                done: driveConnected,
+                title: 'Connect Google Drive',
+                detail: 'Uploads are stored in your Drive. ZeImage only sees files it creates.',
+                action: driveConnected ? null : { label: 'Connect', onClick: onReconnectDrive },
+              },
+              {
+                done: hasApiKey === true,
+                title: 'Create an API key',
+                detail: 'In Settings, open the API tab and generate a key. It is shown once.',
+                action: hasApiKey === true ? null : { label: 'Open Settings', onClick: onNavigateSettings },
+              },
+              {
+                done: totalImages > 0,
+                title: 'Upload your first image',
+                detail: 'From the dashboard, or with the curl command in Settings > API.',
+                action: totalImages > 0 ? null : { label: 'Upload', onClick: onNavigateUpload },
+              },
+            ].map((step, index) => (
+              <li key={step.title} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div className="flex items-start gap-3">
+                  {step.done ? (
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                  ) : (
+                    <Circle className="mt-0.5 h-5 w-5 shrink-0 text-slate-300" />
+                  )}
+                  <div>
+                    <div className="text-sm font-medium text-slate-900">
+                      {index + 1}. {step.title}
+                    </div>
+                    <div className="mt-0.5 text-xs text-slate-500">{step.detail}</div>
+                  </div>
+                </div>
+                {step.action && (
+                  <button
+                    type="button"
+                    onClick={step.action.onClick}
+                    className="rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    {step.action.label}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ol>
+          <a
+            href="/docs"
+            className="mt-4 inline-block text-xs font-medium text-blue-700 hover:text-blue-800"
+          >
+            Read the API documentation
+          </a>
+        </section>
+      )}
 
       {/* 4 KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

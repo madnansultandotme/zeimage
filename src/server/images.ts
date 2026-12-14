@@ -2,15 +2,30 @@ import 'server-only';
 import type { Session } from './auth';
 import * as drive from './drive';
 import { commit, getDoc, type DocData } from './firestore';
-import { ApiError } from './http';
+import { assertOwnedBy } from './ownership';
 import { publicImageData } from './workspace';
 
 type DriveSession = Session & { driveToken: string };
 
 export async function requireImage(session: Session, id: string): Promise<DocData> {
-  const image = await getDoc('images', id, session.idToken);
-  if (!image) throw new ApiError('Image not found.', 404);
-  return image;
+  return assertOwnedBy(await getDoc('images', id, session.idToken), session.uid, 'Image not found.');
+}
+
+/** Deletes the file from Drive and removes the catalog and public-lookup records. */
+export async function deleteImage(
+  session: DriveSession,
+  id: string,
+): Promise<{ driveAlreadyMissing: boolean }> {
+  const image = await requireImage(session, id);
+  const result = await drive.deleteFile(session.driveToken, String(image.driveFileId));
+  await commit(
+    [
+      { op: 'delete', collection: 'images', id },
+      { op: 'delete', collection: 'publicImages', id },
+    ],
+    session.idToken,
+  );
+  return { driveAlreadyMissing: result.alreadyMissing };
 }
 
 /** Makes an image public or private in Drive and keeps the /publicImages lookup in sync. */

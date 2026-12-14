@@ -58,7 +58,7 @@ export function detectMime(bytes: Uint8Array): SupportedMimeType | null {
 export function assertSafeSvg(bytes: Uint8Array): void {
   const text = new TextDecoder().decode(bytes);
   if (/<script[\s>]/i.test(text) || /\son[a-z]+\s*=/i.test(text) || /javascript:/i.test(text)) {
-    throw new ApiError('SVG files containing scripts or event handlers are not allowed.', 400);
+    throw new ApiError('SVG files containing scripts or event handlers are not allowed.', 400, 'UNSAFE_SVG');
   }
 }
 
@@ -139,13 +139,13 @@ export interface InspectedImage {
  * Throws a 400 ApiError otherwise.
  */
 export function inspectImage(head: Uint8Array, allowed: SupportedMimeType[] = SUPPORTED_MIME_TYPES): InspectedImage {
-  if (head.length === 0) throw new ApiError('The uploaded file is empty.', 400);
+  if (head.length === 0) throw new ApiError('The uploaded file is empty.', 400, 'EMPTY_FILE');
   const mimeType = detectMime(head);
   if (!mimeType) {
-    throw new ApiError('Unsupported or invalid image. Allowed formats: JPEG, PNG, WebP, GIF, SVG.', 400);
+    throw new ApiError('Unsupported or invalid image. Allowed formats: JPEG, PNG, WebP, GIF, SVG.', 400, 'UNSUPPORTED_IMAGE');
   }
   if (!allowed.includes(mimeType)) {
-    throw new ApiError(`${mimeType} uploads are disabled in your workspace settings.`, 400);
+    throw new ApiError(`${mimeType} uploads are disabled in your workspace settings.`, 400, 'FORMAT_DISABLED');
   }
   return { mimeType, extension: MIME_TO_EXTENSION[mimeType], ...readDimensions(head, mimeType) };
 }

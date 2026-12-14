@@ -32,6 +32,9 @@ import type {
   SupportedMimeType,
   SyncSummary,
 } from '../../types/domain';
+import { isLegacyApiKeyPrefix } from '../../lib/api-keys';
+import { useOrigin } from '../../lib/use-origin';
+import { curlUpload } from '../docs/snippets';
 import { useToast } from '../ui/Toast';
 
 type SettingsTab = 'storage' | 'general' | 'security' | 'api';
@@ -97,6 +100,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [newKeyLabel, setNewKeyLabel] = useState('');
   const [newlyCreatedKey, setNewlyCreatedKey] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
+  const [copiedCurl, setCopiedCurl] = useState(false);
+  const origin = useOrigin('https://zeimage.vercel.app');
 
   // Refill the form when new settings arrive from the server.
   const [syncedSettings, setSyncedSettings] = useState(settings);
@@ -646,6 +651,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             />
           </div>
 
+          <div className="flex items-start justify-between gap-4 rounded-lg border border-slate-200 p-4">
+            <div>
+              <div className="text-sm font-medium text-slate-900">Allow API access</div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                When disabled, every API key on this account is rejected with 403 until you turn this
+                back on. Keys are not deleted.
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              checked={apiEnabled}
+              onChange={(e) => setApiEnabled(e.target.checked)}
+              aria-label="Allow API access with API keys"
+              className="mt-1 h-4 w-4 accent-blue-700"
+            />
+          </div>
+
           <div className="border-t border-slate-200 pt-4">
             <button
               type="submit"
@@ -664,11 +686,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="rounded-xl border border-slate-200 bg-white p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h2 className="font-display text-base font-semibold text-slate-900">
-                  Developer API Foundation
-                </h2>
+                <h2 className="font-display text-base font-semibold text-slate-900">Developer API</h2>
                 <p className="mt-1 text-sm text-slate-600">
-                  Manage Bearer API keys and view endpoint documentation for external applications.
+                  Create API keys to upload and manage images from your own apps. Uploads go to your
+                  connected Google Drive.
                 </p>
               </div>
               <button
@@ -678,6 +699,34 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               >
                 Open API Docs
               </button>
+            </div>
+
+            <div
+              className={`mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-xs ${
+                driveConnected
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                  : 'border-amber-300 bg-amber-50 text-amber-900'
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                {driveConnected ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                ) : (
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                )}
+                {driveConnected
+                  ? 'Google Drive is connected. API uploads are stored in your Drive.'
+                  : 'Connect Google Drive first. API uploads need it, and they fail until you do.'}
+              </span>
+              {!driveConnected && (
+                <button
+                  type="button"
+                  onClick={onReconnectDrive}
+                  className="rounded-lg bg-amber-600 px-3 py-1.5 font-medium text-white hover:bg-amber-700"
+                >
+                  Connect Google Drive
+                </button>
+              )}
             </div>
 
             <form onSubmit={handleCreateApiKey} className="mt-6 flex flex-wrap items-center gap-3">
@@ -728,7 +777,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 apiKeys.map((k) => (
                   <div key={k.id} className="flex items-center justify-between gap-4 py-3 text-xs">
                     <div>
-                      <div className="font-medium text-slate-900">{k.label}</div>
+                      <div className="flex items-center gap-2 font-medium text-slate-900">
+                        {k.label}
+                        {isLegacyApiKeyPrefix(k.prefix) && (
+                          <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800">
+                            Legacy: no longer works, create a new key
+                          </span>
+                        )}
+                      </div>
                       <div className="mt-0.5 font-mono text-slate-500">
                         {k.prefix}... · Created {new Date(k.createdAt).toLocaleDateString()}
                       </div>
@@ -748,6 +804,36 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 ))
               )}
             </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-6">
+            <h2 className="font-display text-base font-semibold text-slate-900">Try it</h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Replace <code className="font-mono text-xs">$ZEIMAGE_API_KEY</code> with your key, or export it as
+              an environment variable. Keep keys on your server.
+            </p>
+            <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 bg-slate-950 text-slate-100">
+              <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2 text-xs text-slate-400">
+                <span className="font-mono">POST /api/v1/images</span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(curlUpload(origin));
+                    setCopiedCurl(true);
+                    window.setTimeout(() => setCopiedCurl(false), 1800);
+                  }}
+                  className="inline-flex items-center gap-1 text-slate-300 hover:text-white"
+                >
+                  {copiedCurl ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copiedCurl ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed">{curlUpload(origin)}</pre>
+            </div>
+            <p className="mt-3 text-xs text-slate-500">
+              Upload size and allowed formats are set under General. Default visibility and API access are
+              under Security. Keys are limited to 60 uploads and 600 reads per minute.
+            </p>
           </div>
         </div>
       )}

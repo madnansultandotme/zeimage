@@ -3,7 +3,8 @@ import { requireSession } from '@/server/auth';
 import * as drive from '@/server/drive';
 import { commit, getDoc, type Write } from '@/server/firestore';
 import { ApiError, assertValidId, parseJson, route } from '@/server/http';
-import { requireImage } from '@/server/images';
+import { deleteImage, requireImage } from '@/server/images';
+import { assertOwnedBy } from '@/server/ownership';
 import { sanitizeFilename } from '@/server/image-validation';
 import { updateImageSchema } from '@/server/schemas';
 import { publicImageData } from '@/server/workspace';
@@ -31,8 +32,11 @@ export const PATCH = route(async (request, ctx: RouteContext<'/api/images/[id]'>
   if (changes.folderId !== undefined && changes.folderId !== image.folderId) {
     let targetDriveFolderId: string;
     if (changes.folderId) {
-      const folder = await getDoc('folders', changes.folderId, session.idToken);
-      if (!folder) throw new ApiError('Destination folder not found.', 404);
+      const folder = assertOwnedBy(
+        await getDoc('folders', changes.folderId, session.idToken),
+        session.uid,
+        'Destination folder not found.',
+      );
       targetDriveFolderId = String(folder.driveFolderId);
     } else {
       const connection = await getDoc('storageConnections', session.uid, session.idToken);
@@ -82,14 +86,6 @@ export const DELETE = route(async (request, ctx: RouteContext<'/api/images/[id]'
   const { id } = await ctx.params;
   assertValidId(id, 'image');
 
-  const image = await requireImage(session, id);
-  const result = await drive.deleteFile(session.driveToken, String(image.driveFileId));
-  await commit(
-    [
-      { op: 'delete', collection: 'images', id },
-      { op: 'delete', collection: 'publicImages', id },
-    ],
-    session.idToken,
-  );
-  return Response.json({ deleted: true, id, driveAlreadyMissing: result.alreadyMissing });
+  const result = await deleteImage(session, id);
+  return Response.json({ deleted: true, id, driveAlreadyMissing: result.driveAlreadyMissing });
 });

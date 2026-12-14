@@ -28,6 +28,7 @@ import {
   type DocumentSnapshot,
   type Firestore,
 } from 'firebase/firestore';
+import { generateApiKey, hashApiKey } from '@/lib/api-keys';
 import type {
   ApiKeyRecord,
   AppSettings,
@@ -214,7 +215,20 @@ function toIsoString(val: unknown): string {
   return new Date().toISOString();
 }
 
-const ADMIN_BOOTSTRAPPED_EMAIL = 'ats7531331@gmail.com';
+/**
+ * True when an `admins/{uid}` document exists for the user. Only the Firebase console or an Admin SDK
+ * script can create one (browsers cannot write to `admins`), and the security rules use the same
+ * document to grant admin access, so this flag only decides what the dashboard shows.
+ */
+export async function fetchIsAdmin(uid: string): Promise<boolean> {
+  try {
+    return (await getDoc(doc(db, 'admins', uid))).exists();
+  } catch (error) {
+    // Most likely the latest firestore.rules are not deployed yet. Treat the user as a regular user.
+    console.warn('Could not check admin status. Deploy the latest firebase/firestore.rules.', error);
+    return false;
+  }
+}
 
 export async function syncUserProfile(user: User): Promise<UserProfile> {
   const path = `users/${user.uid}`;
@@ -224,13 +238,16 @@ export async function syncUserProfile(user: User): Promise<UserProfile> {
     const name = (user.displayName || user.email?.split('@')[0] || 'User').slice(0, 120);
     const email = (user.email || '').slice(0, 254);
 
+    // Admin status comes from the admins collection, never from the profile document or an email address.
+    const role = (await fetchIsAdmin(user.uid)) ? 'ADMIN' : 'USER';
+
     if (!snap.exists()) {
-      const role = email.toLowerCase() === ADMIN_BOOTSTRAPPED_EMAIL ? 'ADMIN' : 'USER';
       const payload: Record<string, unknown> = {
         uid: user.uid,
         name,
         email,
-        role,
+        // Profiles are always stored as USER.
+        role: 'USER',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
@@ -264,7 +281,7 @@ export async function syncUserProfile(user: User): Promise<UserProfile> {
       name,
       email: String(data.email || email),
       photoUrl: user.photoURL || (data.photoUrl ? String(data.photoUrl) : undefined),
-      role: (data.role === 'ADMIN' ? 'ADMIN' : 'USER'),
+      role,
       createdAt: toIsoString(data.createdAt),
       updatedAt: new Date().toISOString(),
     };
@@ -500,17 +517,9 @@ export async function fetchUserApiKeys(uid: string): Promise<ApiKeyRecord[]> {
 export async function createUserApiKey(uid: string, label: string): Promise<{ record: ApiKeyRecord; rawKey: string }> {
   const path = 'apiKeys';
   try {
-    const id = `key_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
-    const randomSecret = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '').slice(0, 8);
-    const rawKey = `iv_live_${randomSecret}`;
-    const prefix = rawKey.slice(0, 14);
-
-    // Hash the key with SHA-256 before storing so plaintext is never saved
-    const encoded = new TextEncoder().encode(rawKey);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', encoded);
-    const keyHash = Array.from(new Uint8Array(hashBuffer))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
+    const { id, rawKey, prefix } = generateApiKey();
+    // Only the hash is stored, so the plaintext key cannot be recovered later.
+    const keyHash = await hashApiKey(rawKey);
 
     await setDoc(doc(db, 'apiKeys', id), {
       id,

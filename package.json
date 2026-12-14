@@ -1,12 +1,34 @@
 {
-  "name": "zeimage-next",
+  "name": "zeimage",
   "version": "0.1.0",
+  "description": "Image hosting on your own Google Drive, with an API for developers. Self-hostable.",
+  "license": "Apache-2.0",
+  "homepage": "https://zeimage.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/madnansultandotme/zeimage.git"
+  },
+  "bugs": {
+    "url": "https://github.com/madnansultandotme/zeimage/issues"
+  },
+  "keywords": [
+    "image-hosting",
+    "google-drive",
+    "nextjs",
+    "firebase",
+    "self-hosted",
+    "api"
+  ],
+  "engines": {
+    "node": ">=20.9"
+  },
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run"
   },
   "dependencies": {
     "firebase": "^13.5.0",
@@ -21,12 +43,13 @@
   "devDependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^26.6.12",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

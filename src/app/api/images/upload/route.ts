@@ -1,16 +1,10 @@
 import { requireSession } from '@/server/auth';
 import { getDefaultMaxUploadMb } from '@/server/config';
-import * as drive from '@/server/drive';
 import { ApiError, route } from '@/server/http';
-import {
-  assertSafeSvg,
-  inspectImage,
-  maxBytesFromMb,
-  sanitizeFilename,
-} from '@/server/image-validation';
+import { maxBytesFromMb } from '@/server/image-validation';
 import { enforceRateLimit } from '@/server/rate-limit';
-import { recordUploadedImage } from '@/server/uploads';
-import { availableFilename, parseAllowedFormats, resolveDriveFolder } from '@/server/workspace';
+import { handleUpload } from '@/server/upload-handler';
+import { parseAllowedFormats } from '@/server/workspace';
 
 /**
  * Single-request upload: POST /api/images/upload (multipart/form-data).
@@ -40,46 +34,17 @@ export const POST = route(async (request) => {
 
   const requestedMb = Number(form.get('maxUploadSizeMb') || getDefaultMaxUploadMb());
   const maxBytes = maxBytesFromMb(Number.isFinite(requestedMb) ? requestedMb : getDefaultMaxUploadMb());
-  if (file.size > maxBytes) {
-    throw new ApiError(`File exceeds the maximum upload size of ${Math.round(maxBytes / 1024 / 1024)} MB.`, 400);
-  }
 
-  let allowed = parseAllowedFormats(undefined);
+  let allowedFormats = parseAllowedFormats(undefined);
   const allowedField = form.get('allowedFormats');
   if (typeof allowedField === 'string' && allowedField.trim()) {
     try {
-      allowed = parseAllowedFormats(JSON.parse(allowedField));
+      allowedFormats = parseAllowedFormats(JSON.parse(allowedField));
     } catch {
       // Malformed list: keep the default of all supported formats.
     }
   }
 
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const inspected = inspectImage(bytes, allowed);
-  if (inspected.mimeType === 'image/svg+xml') assertSafeSvg(bytes);
-
-  const driveFolderId = await resolveDriveFolder(session, folderId);
-  const originalFilename = file.name || 'image';
-  const filename = await availableFilename(
-    session,
-    driveFolderId,
-    sanitizeFilename(originalFilename, inspected.extension),
-  );
-
-  const uploaded = await drive.uploadFile(session.driveToken, {
-    bytes,
-    name: filename,
-    mimeType: inspected.mimeType,
-    parentId: driveFolderId,
-  });
-
-  const recorded = await recordUploadedImage(request, session, {
-    file: uploaded,
-    filename,
-    originalFilename,
-    inspected,
-    folderId,
-    isPublic,
-  });
+  const recorded = await handleUpload(request, session, { file, folderId, isPublic, maxBytes, allowedFormats });
   return Response.json(recorded, { status: 201 });
 });
