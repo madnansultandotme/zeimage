@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { ArrowLeft, Check, Copy } from 'lucide-react';
+import { BrandMark } from '@/components/ui/BrandMark';
 import { useOrigin } from '@/lib/use-origin';
 import {
   curlDelete,
@@ -92,10 +93,11 @@ export const DocsPage: React.FC<DocsPageProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap shrink-0"
+            aria-label="Back to ZeImage"
+            className="inline-flex items-center gap-3 text-slate-600 hover:text-slate-900 shrink-0"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Back to ZeImage
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            <BrandMark size={40} />
           </button>
 
           <span className="font-display text-base font-bold text-slate-900 whitespace-nowrap shrink-0">

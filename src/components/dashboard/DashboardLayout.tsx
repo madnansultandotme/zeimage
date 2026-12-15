@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import type { UserProfile } from '../../types/domain';
+import { BrandMark } from '../ui/BrandMark';
 
 export type DashboardTab = 'dashboard' | 'images' | 'folders' | 'upload' | 'settings';
 
@@ -70,9 +71,9 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
             <button
               type="button"
               onClick={onGoLanding}
-              className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap"
+              aria-label="ZeImage home"
             >
-              ZeImage
+              <BrandMark size={40} />
             </button>
           </div>
 
@@ -136,7 +137,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           <aside className="relative flex w-64 flex-col justify-between bg-white p-4 shadow-xl">
             <div>
               <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-                <span className="font-display text-lg font-bold text-slate-900">ZeImage</span>
+                <BrandMark size={36} />
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}

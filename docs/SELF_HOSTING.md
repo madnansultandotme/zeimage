@@ -87,7 +87,7 @@ Set `APP_URL` to your public address (for example `https://images.example.com`) 
 
 Choose one.
 
-**Vercel.** Import the repository, add the environment variables in the project settings, and deploy. Add your Vercel domain under Firebase authorized domains and as a Google redirect URI. Add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` so rate limits are shared across serverless instances.
+**Vercel.** Import the repository, add the environment variables in the project settings, and deploy. Add your Vercel domain under Firebase authorized domains and as a Google redirect URI. Add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` so rate limits are shared across serverless instances. The full guide, with a deploy button, limits and plan notes, is [VERCEL.md](VERCEL.md).
 
 **Node.js.**
 

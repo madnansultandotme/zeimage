@@ -15,6 +15,7 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { useOrigin } from '@/lib/use-origin';
+import { BrandMark } from '../ui/BrandMark';
 import { GoogleSignInButton } from '../ui/GoogleSignInButton';
 
 interface LandingPageProps {
@@ -72,9 +73,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-6 py-4">
           <a
             href="#top"
-            className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+            aria-label="ZeImage home"
+            className="shrink-0"
           >
-            ZeImage
+            <BrandMark size={40} />
           </a>
 
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">

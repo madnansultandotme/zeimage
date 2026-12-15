@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { BrandMark } from '@/components/ui/BrandMark';
 
 /** Shared frame for the public Privacy Policy and Terms of Service pages. */
 export function LegalLayout({
@@ -18,10 +19,11 @@ export function LegalLayout({
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
+            aria-label="Back to ZeImage"
+            className="inline-flex items-center gap-3 text-slate-600 hover:text-slate-900"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
-            Back to ZeImage
+            <BrandMark size={40} />
           </Link>
           <nav className="flex items-center gap-5 text-sm text-slate-600" aria-label="Legal">
             <Link href="/privacy" className="hover:text-slate-900">

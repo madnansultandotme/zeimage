@@ -18,7 +18,7 @@ Checked on every change: `tsc --noEmit`, ESLint (no errors), the Vitest unit tes
 
 ## API limitations
 
-- **Upload size on Vercel.** `POST /api/v1/images` sends the whole file in one request. Vercel rejects request bodies above about 4.5 MB before ZeImage sees them. The dashboard avoids this with direct-to-Drive uploads, which the API does not offer yet. Self-hosted Node.js and Docker have no such limit.
+- **Upload size on Vercel.** `POST /api/v1/images` sends the whole file in one request. Vercel rejects request bodies above about 4.5 MB before ZeImage sees them. The dashboard avoids this with direct-to-Drive uploads, which the API does not offer yet. Self-hosted Node.js and Docker have no such limit. [VERCEL.md](VERCEL.md#limits-that-matter) describes Vercel's opt-in beta that raises it.
 - **No folder endpoints.** The API can upload into a folder (`folderId`) and filter by it, but creating, renaming and listing folders is dashboard-only. Copy a folder's ID from the **Folders** page.
 - **No update endpoint.** Renaming, moving and changing visibility of an existing image is dashboard-only. Delete and re-upload through the API instead.
 - **Keys have no scopes or expiry.** Every key can upload, read and delete. There is no `lastUsedAt`. Revoke a key by deleting it.

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/logo.png" alt="ZeImage logo" width="96" height="96" />
+</p>
+
 # ZeImage
 
 [![CI](https://github.com/madnansultandotme/zeimage/actions/workflows/ci.yml/badge.svg)](https://github.com/madnansultandotme/zeimage/actions/workflows/ci.yml)
@@ -62,7 +66,7 @@ cp .env.example .env.local      # PowerShell: Copy-Item .env.example .env.local
 npm run dev                     # http://localhost:3000
 ```
 
-Step-by-step setup, including the first admin, is in [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md). To run in Docker, use `docker compose up --build` (see [docs/DOCKER.md](docs/DOCKER.md)). After starting, open `/api/health` to check that every required setting is present.
+Step-by-step setup, including the first admin, is in [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md). To deploy on Vercel, see [docs/VERCEL.md](docs/VERCEL.md). To run in Docker, use `docker compose up --build` (see [docs/DOCKER.md](docs/DOCKER.md)). After starting, open `/api/health` to check that every required setting is present.
 
 ## How it works
 
@@ -83,6 +87,7 @@ Sign-in uses Firebase Authentication. Drive access is a separate one-time OAuth 
 | [Using the API](docs/USING_THE_API.md) | Keys, endpoints, examples, limits, errors |
 | [Self-hosting](docs/SELF_HOSTING.md) | Firebase, service account, rules, environment, first admin |
 | [Google Cloud setup](docs/GOOGLE_CLOUD_SETUP.md) | OAuth client and consent screen for Drive access |
+| [Vercel](docs/VERCEL.md) | Deploying on Vercel: variables, limits, rate limiting, plan |
 | [Docker](docs/DOCKER.md) | Image, Compose, reverse proxy |
 | [Architecture](docs/ARCHITECTURE.md) | How authentication, Drive access and Firestore fit together |
 | [Known issues](docs/KNOWN_ISSUES.md) | Limitations and what has not been verified |

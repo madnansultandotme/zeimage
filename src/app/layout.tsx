@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { DM_Sans, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import { Providers } from '@/components/providers/Providers';
+import { getSiteUrl } from '@/server/config';
 import './globals.css';
 
 const dmSans = DM_Sans({ variable: '--font-dm-sans', subsets: ['latin'] });
@@ -16,6 +17,7 @@ const description =
   'Store, organize, and serve images from your own Google Drive through stable application URLs and a clean media management API.';
 
 export const metadata: Metadata = {
+  metadataBase: getSiteUrl(),
   title,
   description,
   openGraph: { title, description, type: 'website' },

@@ -171,7 +171,7 @@ export async function POST(request: Request) {
 | Uploads and deletes | 60 per minute per key |
 | Reads (list, get) | 600 per minute per key |
 | File size | Your **Settings** value, at most the server's cap (default 15 MB, hard maximum 50 MB) |
-| Request body on Vercel | About 4.5 MB. The platform rejects larger bodies before they reach ZeImage. Self-hosted instances do not have this limit. |
+| Request body on Vercel | About 4.5 MB. The platform rejects larger bodies before they reach ZeImage, with a `413` that has no ZeImage error code. Self-hosted Node.js and Docker instances do not have this limit. See [VERCEL.md](VERCEL.md#limits-that-matter). |
 | Storage | Your Google Drive quota (15 GB on a free Google account) |
 
 Every response includes `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (seconds until the window resets). A rejected request returns `429` with `Retry-After`. The operator of a self-hosted instance can change the rate limits with the `API_RATE_LIMIT_*` variables.

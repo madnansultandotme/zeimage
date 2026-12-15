@@ -2,6 +2,8 @@
 
 The repository ships a [`Dockerfile`](../Dockerfile) and a [`docker-compose.yml`](../docker-compose.yml). The image uses Next.js standalone output: a small Node.js server on Alpine Linux that runs as a non-root user and answers health checks on `/api/health`.
 
+Standalone output is opt-in. The Dockerfile sets `NEXT_OUTPUT=standalone` for the build, and `next.config.ts` only enables it when that variable is set. A plain `npm run build` (used by Vercel and `npm run start`) does not produce it.
+
 Before you start, finish the Firebase and Google Cloud setup in [SELF_HOSTING.md](SELF_HOSTING.md) (steps 1 to 5).
 
 ## Quick start with Docker Compose
@@ -20,8 +22,8 @@ Use the Google redirect URI `http://localhost:3000/drive/callback` for local run
 
 | Kind | Variables | When they apply |
 |------|-----------|-----------------|
-| Build-time | `NEXT_PUBLIC_FIREBASE_*`, `NEXT_PUBLIC_CONTACT_EMAIL` | Next.js copies them into the browser bundle while the image is built. Compose passes them as build args. **Changing one needs a rebuild**: `docker compose up --build`. |
-| Run-time | Everything else, including `FIREBASE_SERVICE_ACCOUNT`, `GOOGLE_OAUTH_CLIENT_SECRET`, `DRIVE_TOKEN_ENCRYPTION_KEY`, `APP_URL`, `UPSTASH_*`, `API_RATE_LIMIT_*` | Passed to the container when it starts. They are not stored in the image. |
+| Build-time | `NEXT_PUBLIC_FIREBASE_*`, `NEXT_PUBLIC_CONTACT_EMAIL`, `APP_URL` | Next.js copies the `NEXT_PUBLIC_*` values into the browser bundle while the image is built, and uses `APP_URL` for the address in link-preview image URLs. Compose passes them as build args. **Changing one needs a rebuild**: `docker compose up --build`. `APP_URL` is also read at run time. |
+| Run-time | Everything else, including `FIREBASE_SERVICE_ACCOUNT`, `GOOGLE_OAUTH_CLIENT_SECRET`, `DRIVE_TOKEN_ENCRYPTION_KEY`, `UPSTASH_*`, `API_RATE_LIMIT_*` | Passed to the container when it starts. They are not stored in the image. |
 
 Both come from the same `.env` file, so you edit one place.
 

@@ -157,6 +157,35 @@ export function getBaseUrl(request: Request): string {
   return new URL(request.url).origin;
 }
 
+/**
+ * Public address of the site, used to turn the share-image paths in page metadata into absolute URLs.
+ * Order: APP_URL, then Vercel's production domain, then localhost.
+ *
+ * Page metadata is generated when the app is built, so APP_URL must be present at BUILD time for
+ * link previews (on Vercel it is, as a normal environment variable; for Docker it is a build arg).
+ */
+export function getSiteUrl(): URL {
+  const configured = process.env.APP_URL?.trim();
+  if (configured) {
+    try {
+      const url = new URL(configured);
+      if (url.protocol === 'https:' || url.protocol === 'http:') return new URL(url.origin);
+    } catch {
+      // Fall through to the next option.
+    }
+  }
+  // Vercel sets this to the production domain without a scheme, for example "zeimage.vercel.app".
+  const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelHost) {
+    try {
+      return new URL(`https://${vercelHost}`);
+    } catch {
+      // Fall through to localhost.
+    }
+  }
+  return new URL('http://localhost:3000');
+}
+
 export function getDefaultRootFolderId(): string | undefined {
   return process.env.GOOGLE_DRIVE_ROOT_FOLDER_ID?.trim() || undefined;
 }
