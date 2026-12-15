@@ -1,0 +1,64 @@
+name: Publish SDK
+
+# Publishes the `zeimage` npm package from the sdk/ folder when you push a tag like sdk-v0.1.0.
+# See docs/PUBLISHING_SDK.md for the one-time npm setup. No npm token is stored: npm trusted publishing
+# lets this exact workflow publish, using a short-lived OpenID Connect credential.
+
+on:
+  push:
+    tags:
+      - 'sdk-v*'
+
+concurrency:
+  group: publish-sdk
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Test, build and publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # lets npm verify this workflow, and attach a provenance statement
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Trusted publishing needs npm 11.5.1 or newer and Node 22.14 or newer.
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Check the tag matches the package version
+        run: |
+          VERSION=$(node -p "require('./sdk/package.json').version")
+          if [ "$GITHUB_REF_NAME" != "sdk-v$VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match sdk/package.json version $VERSION (expected sdk-v$VERSION)."
+            exit 1
+          fi
+          echo "Releasing zeimage@$VERSION"
+
+      - name: Check this version is not already published
+        run: |
+          VERSION=$(node -p "require('./sdk/package.json').version")
+          if npm view "zeimage@$VERSION" version >/dev/null 2>&1; then
+            echo "::error::zeimage@$VERSION is already on npm. Bump the version and tag again."
+            exit 1
+          fi
+
+      # The SDK is built with the TypeScript compiler installed at the repository root.
+      - run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build, smoke test and check package contents
+        working-directory: sdk
+        run: npm run verify
+
+      - name: Publish
+        working-directory: sdk
+        run: npm publish --access public --provenance

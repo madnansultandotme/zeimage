@@ -46,6 +46,24 @@ jobs:
           NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ci-placeholder.appspot.com
           NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ci-placeholder
 
+  sdk:
+    name: SDK package builds and packs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # The SDK is built with the TypeScript compiler installed at the repository root.
+      - run: npm ci
+
+      - name: Build, smoke test (ESM and CJS) and check package contents
+        working-directory: sdk
+        run: npm run verify
+
   docker:
     name: Docker image builds
     runs-on: ubuntu-latest

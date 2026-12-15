@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ZeImage, ZeImageError, type ZeImageImage } from '../sdk/zeimage';
+import { ZeImage, ZeImageError, type ZeImageImage } from '../sdk/src/index';
 
 const image = (id: string): ZeImageImage => ({
   id,

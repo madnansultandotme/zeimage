@@ -36,7 +36,7 @@ curl -X POST https://zeimage.vercel.app/api/v1/images \
 
 ## Features
 
-- **Developer API.** Upload, list, get and delete images with an API key. OpenAPI spec at [`/openapi.json`](public/openapi.json), a one-file [TypeScript client](sdk/zeimage.ts), and examples for curl, Node.js and Next.js.
+- **Developer API.** Upload, list, get and delete images with an API key. OpenAPI spec at [`/openapi.json`](public/openapi.json), a [TypeScript client on npm](https://www.npmjs.com/package/zeimage) (`npm install zeimage`, source in [`sdk/`](sdk)), and examples for curl, Node.js and Next.js.
 - **Stable URLs.** `/img/<id>` serves the image with the right `Content-Type` and cache headers. The Drive file ID never appears in the URL, and you can switch an image to private at any time.
 - **Your storage, your control.** ZeImage only gets the `drive.file` permission, which covers files and folders it creates. Disconnect or revoke access whenever you like.
 - **Dashboard.** Upload, organise into folders, rename, move, and toggle public or private.
@@ -90,6 +90,7 @@ Sign-in uses Firebase Authentication. Drive access is a separate one-time OAuth 
 | [Vercel](docs/VERCEL.md) | Deploying on Vercel: variables, limits, rate limiting, plan |
 | [Docker](docs/DOCKER.md) | Image, Compose, reverse proxy |
 | [Architecture](docs/ARCHITECTURE.md) | How authentication, Drive access and Firestore fit together |
+| [Publishing the SDK](docs/PUBLISHING_SDK.md) | For maintainers: releasing the `zeimage` npm package |
 | [Known issues](docs/KNOWN_ISSUES.md) | Limitations and what has not been verified |
 | [`public/openapi.json`](public/openapi.json) | OpenAPI 3 description of the API |
 

@@ -112,11 +112,15 @@ console.log(image.url);
 
 ### TypeScript client
 
-[`sdk/zeimage.ts`](../sdk/zeimage.ts) is a single file with no dependencies. Copy it into your project.
+The [zeimage](https://www.npmjs.com/package/zeimage) package has no dependencies, works on Node.js 18 or newer, and ships ESM, CommonJS and TypeScript types. Source: [sdk/](../sdk).
+
+```bash
+npm install zeimage
+```
 
 ```ts
 import { readFile } from 'node:fs/promises';
-import { ZeImage, ZeImageError } from './zeimage';
+import { ZeImage, ZeImageError } from 'zeimage';
 
 const zeimage = new ZeImage({
   apiKey: process.env.ZEIMAGE_API_KEY!,
@@ -147,7 +151,7 @@ A handler that receives a file from your own form and stores it in ZeImage:
 
 ```ts
 // app/api/avatar/route.ts
-import { ZeImage } from '@/lib/zeimage';
+import { ZeImage } from 'zeimage';
 
 const zeimage = new ZeImage({
   apiKey: process.env.ZEIMAGE_API_KEY!,

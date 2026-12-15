@@ -175,7 +175,7 @@ src/lib/
   api-keys.ts         Key format, shared by browser and server
   api-client.ts       Browser calls to the app's own API
 src/app/api/v1/       The public API
-sdk/zeimage.ts        Single-file TypeScript client
+sdk/                 The `zeimage` npm package (TypeScript client), built to ESM and CJS
 ```
 
 ## Testing

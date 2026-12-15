@@ -178,8 +178,8 @@ export const DocsPage: React.FC<DocsPageProps> = ({
             </p>
             <CodeBlock title="fetch" code={fetchUpload(origin)} />
             <p className={body}>
-              With the one-file TypeScript client from{' '}
-              <code className={inlineCode}>sdk/zeimage.ts</code> in the repository. Copy it into your project:
+              With the TypeScript client on npm. It has no dependencies, supports Node.js 18 or newer, and
+              ships ESM, CommonJS and types. Install it with <code className={inlineCode}>npm install zeimage</code>:
             </p>
             <CodeBlock title="TypeScript" code={sdkUsage(origin)} />
             <p className={body}>A Next.js route handler that accepts a file from your own form:</p>

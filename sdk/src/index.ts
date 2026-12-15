@@ -1,10 +1,10 @@
 /**
- * ZeImage API client. One file, no dependencies. Copy it into your project.
+ * ZeImage API client. No dependencies.
  *
- * Works anywhere `fetch`, `FormData` and `Blob` exist: Node 20+, Bun, Deno, edge runtimes and browsers.
+ * Works anywhere `fetch`, `FormData` and `Blob` exist: Node 18+, Bun, Deno, edge runtimes and browsers.
  * Do not ship your API key to a browser. Call ZeImage from your server.
  *
- *   import { ZeImage } from './zeimage';
+ *   import { ZeImage } from 'zeimage';
  *
  *   const zeimage = new ZeImage({ apiKey: process.env.ZEIMAGE_API_KEY! });
  *   const image = await zeimage.upload(await readFile('photo.jpg'), { filename: 'photo.jpg' });

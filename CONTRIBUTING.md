@@ -51,7 +51,7 @@ src/app/            Pages and route handlers (dashboard, docs, /img/[id], /api/*
 src/components/     UI components and providers
 src/lib/            Code shared by the browser and the server (Firebase client, API key format)
 src/server/         Server-only code (Drive, Firestore REST, auth, uploads, rate limiting)
-sdk/                The single-file TypeScript client
+sdk/                The `zeimage` npm package (TypeScript client). Releasing: docs/PUBLISHING_SDK.md
 firebase/           Firestore security rules and indexes
 public/openapi.json The API description
 tests/              Vitest unit tests

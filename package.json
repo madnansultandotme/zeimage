@@ -1,5 +1,5 @@
 {
-  "name": "zeimage",
+  "name": "zeimage-app",
   "version": "0.1.0",
   "description": "Image hosting on your own Google Drive, with an API for developers. Self-hostable.",
   "license": "Apache-2.0",

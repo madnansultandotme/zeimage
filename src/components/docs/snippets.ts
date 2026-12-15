@@ -70,7 +70,7 @@ export function fetchUpload(origin: string): string {
 export function sdkUsage(origin: string): string {
   return lines(
     "import { readFile } from 'node:fs/promises';",
-    "import { ZeImage } from './zeimage';",
+    "import { ZeImage } from 'zeimage';",
     '',
     'const zeimage = new ZeImage({',
     '  apiKey: process.env.ZEIMAGE_API_KEY!,',
@@ -91,7 +91,7 @@ export function sdkUsage(origin: string): string {
 export function nextRouteHandler(origin: string): string {
   return lines(
     '// app/api/avatar/route.ts',
-    "import { ZeImage } from '@/lib/zeimage';",
+    "import { ZeImage } from 'zeimage';",
     '',
     'const zeimage = new ZeImage({',
     '  apiKey: process.env.ZEIMAGE_API_KEY!,',
